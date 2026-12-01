@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 #evid .v{font-family:Bungee;font-size:22px;color:var(--red)}
 /* zones */
 .zone{position:absolute;top:22%;bottom:16%;width:min(22vw,180px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:18px;border:3px dashed rgba(255,255,255,.18);transition:all .15s;pointer-events:none}
-#zkeep{left:2vw}#zshred{right:2vw}
+#zkeep{right:2vw}#zshred{left:2vw}
 .zone .t{font-family:Bungee;font-size:clamp(14px,2.4vw,26px)}
 #zkeep .t{color:var(--green);text-shadow:0 0 12px var(--green)}
 #zshred .t{color:var(--pink);text-shadow:0 0 12px var(--pink)}
@@ -40,6 +40,33 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 .zone.hot{border-color:currentColor;background:rgba(255,255,255,.07);transform:scale(1.05)}
 #zkeep.hot{color:var(--green)}#zshred.hot{color:var(--pink)}
 .zone svg{width:70%;max-width:110px;filter:drop-shadow(0 0 10px rgba(0,0,0,.6))}
+/* the machine: the painted cabinet in the backdrop IS the shredder
+   (Bryan/Jeeves, 2026-11-29 — the old CSS appliance read as a toaster
+   next to it). This element is its invisible working overlay: JS
+   (layoutMachine) parks it exactly over the painted cabinet at any
+   size, so the slot the document feeds into and the bin the strips
+   pile into are the painting's own. Nothing here renders — there is
+   only ONE shredder on screen, and it's painted. Sub-boxes are
+   fractions of the cabinet box, measured off the paintings:
+   wide — slot x 23.5% w 65.4%, bin x 35.5% w 58.1% top 27.1% h 63.4%;
+   tall — slot x 17.4% w 61.8%, bin x 13.7% w 75.5% top 28.6% h 57.8%. */
+.machine{position:absolute;left:0;top:0;width:200px;height:200px;pointer-events:none}
+.machine .head{position:absolute;left:0;right:0;top:0;margin:0;height:12.0%;background:transparent;overflow:hidden}
+.machine .slot{position:absolute;left:23.5%;width:65.4%;top:34.4%;height:65.6%;background:transparent;z-index:1}
+.machine .vents,.machine .lamp{display:none}
+.machine .bin{position:absolute;left:35.5%;width:58.1%;top:27.1%;height:63.4%;background:transparent;overflow:hidden}
+@media (max-aspect-ratio:1/1){
+.machine .head{height:15.3%}
+.machine .slot{left:17.4%;width:61.8%;top:39.3%;height:60.7%}
+.machine .bin{left:13.7%;width:75.5%;top:28.6%;height:57.8%}
+/* the SHRED label stays fully inside the frame in 9:16 (it clipped at
+   the left edge) and centred over the cabinet, never behind the doc */
+#zshred{left:3vw}
+.zone .t{text-align:center}
+}
+#pile{position:absolute;inset:0}
+.strip{position:absolute;width:4px;border-radius:2px;background:#f4ead2;box-shadow:0 0 2px rgba(0,0,0,.4)}
+#fx{z-index:3}
 /* doc */
 #doc{position:absolute;left:50%;top:52%;width:min(62vw,300px);aspect-ratio:3/3.6;margin-left:calc(min(62vw,300px)/-2);transform:translateY(-50%);background:#f4ead2;color:#2a1a10;border-radius:6px;padding:16px 16px 12px;box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 2px #d8c49a inset;font-family:"Special Elite",monospace;cursor:grab;touch-action:none;will-change:transform}
 #doc.gold{background:linear-gradient(135deg,#fff3c4,#f2c94c);box-shadow:0 0 40px rgba(255,201,74,.9),0 18px 40px rgba(0,0,0,.6)}
@@ -104,7 +131,8 @@ h1{font-family:"Playfair Display";font-style:italic;font-size:clamp(44px,10vw,84
 .payoff{margin-top:12px;border-top:2px solid #1b1209;padding-top:8px;font-size:12px;line-height:1.5}
 .row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 #mute{position:absolute;right:10px;top:calc(max(env(safe-area-inset-top),10px) + 64px);z-index:20;background:rgba(11,6,24,.7);color:#fff;border:1px solid #fff4;border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer}
-@media (max-width:640px){.zone{top:auto;bottom:96px;height:96px;width:44vw;flex-direction:row}.zone svg{width:44px}.zone .s{display:none}#zkeep{left:3vw}#zshred{right:3vw}#doc{top:47%}#floorbar{width:70px}#floor{font-size:24px}.btn{min-width:0;flex:1}}
+@media (max-width:640px){.zone{top:auto;bottom:96px;height:96px;width:44vw;flex-direction:row}.zone svg{width:44px}.zone .s{display:none}#zkeep{right:3vw}#zshred{left:3vw}#doc{top:47%}#floorbar{width:70px}#floor{font-size:24px}.btn{min-width:0;flex:1}}
+@media (max-width:640px){.strip{width:3px}}
 #modban{position:absolute;left:50%;top:22%;transform:translate(-50%,-20px);opacity:0;transition:.3s;pointer-events:none;z-index:30;background:rgba(11,6,24,.92);border:2px solid var(--cyan);border-radius:14px;padding:10px 18px;text-align:center;font-family:Bungee;color:var(--cyan);font-size:13px;letter-spacing:.08em;max-width:90vw}#modban b{display:block;color:var(--gold);font-size:22px;margin:4px 0}#modban span{display:block;font-family:system-ui,sans-serif;letter-spacing:0;color:#fff;font-size:13px}#modban.on{opacity:1;transform:translate(-50%,0)}
 #modpill{position:absolute;left:10px;bottom:10px;font:11px Bungee;color:var(--cyan);opacity:.75;pointer-events:none;letter-spacing:.06em}
 .logo{width:min(380px,80%);display:block;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(255,63,164,.5))}
@@ -120,15 +148,15 @@ body:not(.embed) #cont{display:none}
 <div id="stage">
   <div id="bg"></div><div id="shade"></div>
   <canvas id="fx"></canvas>
-  <div id="zkeep" class="zone"><svg viewBox="0 0 100 80"><rect x="8" y="22" width="84" height="52" rx="8" fill="#5a2f17" stroke="#2b1408" stroke-width="4"/><rect x="36" y="8" width="28" height="16" rx="4" fill="none" stroke="#2b1408" stroke-width="5"/><rect x="8" y="40" width="84" height="6" fill="#3a1d0c"/><rect x="44" y="36" width="12" height="14" rx="2" fill="#ffc94a"/></svg><div class="t">KEEP ←</div><div class="s">alibis &amp; clean stuff</div></div>
-  <div id="zshred" class="zone"><svg viewBox="0 0 100 90"><rect x="10" y="10" width="80" height="34" rx="6" fill="#c9ced6" stroke="#4a5160" stroke-width="4"/><rect x="22" y="22" width="56" height="5" fill="#222"/><rect x="16" y="44" width="68" height="40" rx="4" fill="#8d94a1" stroke="#4a5160" stroke-width="4"/><g stroke="#f4ead2" stroke-width="3"><line x1="30" y1="50" x2="30" y2="78"/><line x1="40" y1="50" x2="40" y2="74"/><line x1="50" y1="50" x2="50" y2="80"/><line x1="60" y1="50" x2="60" y2="72"/><line x1="70" y1="50" x2="70" y2="77"/></g></svg><div class="t">→ SHRED</div><div class="s">anything that sends you to prison</div></div>
+  <div id="zkeep" class="zone"><svg viewBox="0 0 100 80"><rect x="8" y="22" width="84" height="52" rx="8" fill="#5a2f17" stroke="#2b1408" stroke-width="4"/><rect x="36" y="8" width="28" height="16" rx="4" fill="none" stroke="#2b1408" stroke-width="5"/><rect x="8" y="40" width="84" height="6" fill="#3a1d0c"/><rect x="44" y="36" width="12" height="14" rx="2" fill="#ffc94a"/></svg><div class="t">KEEP →</div><div class="s">alibis &amp; clean stuff</div></div>
+  <div id="zshred" class="zone"><div class="t">← SHRED</div><div class="s">anything that sends you to prison</div><div class="machine" id="machine"><div class="head"><div class="slot" id="slot"></div><div class="vents"></div><div class="lamp"></div></div><div class="bin" id="bin"><div id="pile"></div></div></div></div>
   <div id="doc"></div>
   <div id="hud">
-    <div class="panel" id="elev"><div><div class="lbl">FEDS · FLOOR</div><div id="floorbar"><div id="floorfill"></div></div></div><div id="floor">L</div></div>
+    <div class="panel" id="elev"><div><div class="lbl">FEDS · FLOOR</div><div id="floorbar"><div id="floorfill"></div></div></div><div id="floor">3</div></div>
     <div class="panel" id="score"><div class="lbl">SCORE</div><div class="v" id="sv">0</div></div>
     <div class="panel" id="evid"><div class="lbl">EVIDENCE</div><div class="v" id="ev">0</div></div>
   </div>
-  <div id="ctrl"><button class="btn bk" id="bkeep">← KEEP<span class="hint">A / ←</span></button><button class="btn bs" id="bshred">SHRED →<span class="hint">D / →</span></button></div>
+  <div id="ctrl"><button class="btn bs" id="bshred">← SHRED<span class="hint">A / ←</span></button><button class="btn bk" id="bkeep">KEEP →<span class="hint">D / →</span></button></div>
   <div id="call"><img src="art/morty.jpg" alt="Morty"><div><div class="who">📞 MORTY · YOUR LAWYER</div><div class="say" id="say"></div></div></div>
   <div id="jam"><div class="big">JAMMED!</div><div class="sub">MASH SPACE / TAP ANYWHERE</div><div id="jambar"><div id="jamfill"></div></div></div>
   <div id="vig"></div>
@@ -139,8 +167,8 @@ body:not(.embed) #cont{display:none}
     <img class="logo" src="art/logo.png" alt="Going Hostile"><div class="kick">ONE OF MANY SIDE GAMES IN GOING HOSTILE · FREE PREVIEW</div>
     <h1>The Shredder</h1>
     <div class="tag">THE FEDS ARE IN THE ELEVATOR.</div>
-    <div class="rules"><div class="rule rk"><b>← KEEP</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>SHRED →</b>Anything that could put you in prison.</div></div>
-    <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches 40.</div>
+    <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that could put you in prison.</div></div>
+    <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
     <button class="btn go" id="start">SHRED LIKE YOUR FREEDOM DEPENDS ON IT</button>
     <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
     <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
@@ -155,6 +183,7 @@ body:not(.embed) #cont{display:none}
   </div></div>
   <button id="mute">🔊 sound</button>
 </div>
+<script src="layout.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -250,7 +279,7 @@ const CLEAN=[
 ['Golf Scorecard (Your Alibi)','Shot a 74 the day of the "incident." Witnessed by a caddie.'],
 ['Charity Gala Receipt','$500 for orphaned ponies. Tax-deductible. Legit.'],
 ["Mom's Birthday Card",'"So proud of my little businessman." Shredding this is a crime of its own.'],
-['Clean Tax Return, 1984','Boring. Beautiful. Keep it.'],
+['Clean Tax Return, 1979','Boring. Beautiful. Keep it.'],
 ["Morty's Retainer Agreement",'Attorney-client privilege. Your lawyer will want this.'],
 ['Dentist Appointment Card (Alibi)','You were getting a crown that day. Ironic.'],
 ['Signed Caddie Statement','"He was with me all day. He tipped badly."'],
@@ -300,9 +329,26 @@ const MODS=[
  {id:'ledgers',name:'Insider Week',desc:'TWO golden ledgers. Both worth ×5.',golds:2},
 ];
 const CALLS=[
- {say:"Kid! The elevator's stuck between floors! You got time — <b>+6 floors</b>, shred faster!",eff:'slow'},
- {say:"Bad news, kid. They took the <b>EXPRESS</b>. Shred everything with a dollar sign!",eff:'fast'},
+ {say:"Rookie! The elevator's stuck between floors! You got time — <b>six floors of delay</b>, shred faster!",eff:'slow'},
+ {say:"Bad news, rookie. They took the <b>EXPRESS</b>. Shred everything with a dollar sign!",eff:'fast'},
  {say:"Whatever you do, <b>KEEP the golf scorecard</b>. That's our whole defense!",eff:'golf'}];
+/* ---------- the painted cabinet is the machine ----------
+   All stage geometry lives in layout.js (GHLayout.computeLayout):
+   the same cover-fit transform parks the invisible .machine overlay
+   on the painted cabinet, and layoutDoc parks the resting document
+   where it can never intersect the cabinet (Bryan: at tall sizes
+   the centred doc sat ~235px over the painted cabinet before a
+   single shred). The overlay is positioned relative to its
+   zone; the document is positioned on the stage directly. */
+function layoutMachine(){const m=$('#machine'),z=$('#zshred');if(!m||!z)return;
+ const L=GHLayout.computeLayout(innerWidth,innerHeight),zr=z.getBoundingClientRect();
+ m.style.left=(L.machine.x-zr.left-z.clientLeft)+'px';m.style.top=(L.machine.y-zr.top-z.clientTop)+'px';
+ m.style.width=L.machine.w+'px';m.style.height=L.machine.h+'px';layoutDoc()}
+function layoutDoc(){const L=GHLayout.computeLayout(innerWidth,innerHeight),r=L.docRest;
+ docEl.style.width=r.w+'px';docEl.style.left=(r.x+r.w/2)+'px';docEl.style.marginLeft=(-r.w/2)+'px';docEl.style.top=(r.y+r.h/2)+'px'}
+addEventListener('resize',layoutMachine);
+addEventListener('load',layoutMachine);
+layoutMachine();
 /* ---------- state ---------- */
 let MOD=MODS[0],baseDur=60,goldCount=0;const STEAM_URL=''; /* TODO: paste https://store.steampowered.com/app/<APPID>/Going_Hostile/ once the app exists */
 let state='title',T0=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lost=0,combo=0,best=0,shredded=0,cur=null,deck=[],n=0,jamNeed=0,jamHit=0,callsDone=0,timeBonus=0,lastFloor=0,golfForced=false,goldDone=false;
@@ -313,40 +359,98 @@ function nextDoc(){if(state!=='play')return;let d;
  else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
  else{d=deck[n%deck.length];n++}
  cur=d;const stampOn=MOD.stamps===0?false:(n<10||Math.random()<0.45);const id=('00'+(Math.random()*999|0)).slice(-3);
- docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
- docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1986'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}">${d.dirt?(d.gold?'BURN IT':'PRIVATE'):'ALIBI'}</div>`:''}`;
+ docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}">${d.dirt?(d.gold?'BURN IT':'PRIVATE'):'ALIBI'}</div>`:''}`;
  requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
  play('slide',0.5)}
 function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
 function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
 function hud(){$('#sv').textContent=score.toLocaleString();$('#ev').textContent=evidence}
 const QUIPS_OK=['SHREDDED!','PAPER TRAIL? WHAT TRAIL','CONFETTI OF CRIME','PLAUSIBLE DENIABILITY','GONE.'];const QUIPS_KEEP=['ALIBI SECURED','CLEAN!','LAWYER APPROVED'];
+/* the bin pile: every shredded doc leaves strips in the machine's bin —
+   capped, and clipped by the bin window, so the pile can grow all game
+   without ever reaching the zone's title or caption */
+const PILE_CAP=34;let pileN=0;
+function addStrips(){const pile=$('#pile');if(!pile)return;const add=3+(Math.random()*3|0);
+ for(let i=0;i<add;i++){const st=document.createElement('div');st.className='strip';st.style.height=(11+Math.random()*9)+'px';
+  st.style.left=(4+Math.random()*88)+'%';st.style.bottom=(Math.random()*Math.random()*(4+Math.min(1,pileN/PILE_CAP)*24))+'px';
+  st.style.transform=`rotate(${Math.random()*100-50}deg)`;if(Math.random()<.15)st.style.background='#ff3fa4';
+  pile.appendChild(st);pileN++}
+ while(pile.children.length>PILE_CAP)pile.removeChild(pile.firstChild)}
+function clearPile(){const pile=$('#pile');if(pile)pile.innerHTML='';pileN=0}
+/* a shredded doc travels to the machine, stands upright over the slot, and
+   feeds IN: it sinks its own height while the clip rises to meet it, so the
+   visible sheet shrinks at the slot line — consumed, never faded in mid-air.
+   The verdict resolves only once the sheet is gone (resolveDoc, below).
+   Sink and clip ride ONE WAAPI timeline: as separate CSS transitions the
+   compositor-driven transform outruns the paint-driven clip on a busy
+   machine, and the sheet hangs sunk-but-unclipped below the slot. */
+function feedDoc(done){const machine=$('#machine');
+ if(!machine){docEl.style.opacity=0;return done()}
+ /* geometry from layout.js: the sheet feeds at feedScale — 92% of the
+    slot's width, never wider than the slot (the old scale parked
+    a ~300px sheet on a ~200px slot and buried the cabinet head, the
+    lamp and the SHRED label). It sinks exactly its scaled height past
+    the slot line while the clip rises to meet it, so once it reaches
+    the slot nothing renders below the slot line, and at feedScale its
+    sides never leave the slot's span. */
+ const GL=GHLayout.computeLayout(innerWidth,innerHeight,docEl.offsetWidth);
+ const W=docEl.offsetWidth,H=docEl.offsetHeight,L=docEl.offsetLeft,T=docEl.offsetTop;
+ const sx=GL.slot.x+GL.slot.w/2,sy=GL.slot.y+2,scale=GL.feedScale;
+ const tx=sx-L-W/2,tyTop=sy-T-H*scale/2;
+ const atSlot=`translate(${tx}px, calc(-50% + ${tyTop}px)) rotate(0deg) scale(${scale})`;
+ const sunk=`translate(${tx}px, calc(-50% + ${tyTop+H*scale}px)) rotate(0deg) scale(${scale})`;
+ docEl.style.clipPath='inset(0 0 0 0)';docEl.style.opacity=1;
+ machine.classList.add('eating');shredSound();
+ let finished=false;const finish=()=>{if(finished)return;finished=true;machine.classList.remove('eating');docEl.style.opacity=0;done()};
+ if(docEl.animate){
+  const anim=docEl.animate([
+   {transform:docEl.style.transform||'translateY(-50%)',clipPath:'inset(0 0 0% 0)'},
+   {transform:atSlot,clipPath:'inset(0 0 0% 0)',offset:0.4},
+   {transform:sunk,clipPath:'inset(0 0 100% 0)'}],
+   {duration:460,easing:'linear',fill:'forwards'});
+  anim.onfinish=()=>{finish();anim.cancel()};
+  setTimeout(finish,750); /* belt & braces if onfinish is starved */
+ }else{
+  requestAnimationFrame(()=>{docEl.style.transition='transform .18s ease-out';docEl.style.transform=atSlot;
+   setTimeout(()=>{docEl.style.transition='transform .26s linear, clip-path .26s linear';docEl.style.transform=sunk;docEl.style.clipPath='inset(0 0 100% 0)';setTimeout(finish,270)},190)})}}
 function decide(shred){if(state!=='play'||!cur||jamNeed)return;const d=cur;cur=null;
- docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(${shred?60:-60}vw,-50%) rotate(${shred?35:-35}deg)`;docEl.style.opacity=0;
- const zone=shred?$('#zshred'):$('#zkeep');zone.classList.add('hot');setTimeout(()=>zone.classList.remove('hot'),180);
- const correct=shred===d.dirt;
+ const zone=shred?$('#zshred'):$('#zkeep');zone.classList.add('hot');setTimeout(()=>zone.classList.remove('hot'),240);
+ if(shred){feedDoc(()=>resolveDoc(d,true))}
+ else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
+function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.dirt;
  if(correct){combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
-  if(shred){shredded++;shredSound();burst(true);pop(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0],'#ff3fa4')}else{alibis++;play('keep');burst(false);pop(QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}
-  if(combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
-  if(shred&&(d.gold||Math.random()<(MOD.jam||0.10))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
- }else{combo=0;play('wrong',0.8);shake();flash();
-  if(shred){lost++;shredSound();burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b');score=Math.max(0,score-150)}
-  else{evidence++;play('glitch');pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
+  if(shred){shredded++;addStrips();if(live){burst(true);pop(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0],'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
+  if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
+  if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.10))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
+ }else{combo=0;play('wrong',0.8);if(live){shake();flash()}
+  if(shred){lost++;addStrips();if(live){burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
+  else{evidence++;play('glitch');if(live)pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
  hud();setTimeout(nextDoc,200)}
 function flash(){const v=$('#vig');v.style.boxShadow='inset 0 0 120px 40px rgba(255,0,60,.7)';setTimeout(()=>v.style.boxShadow='',220)}
 function startJam(){jamNeed=7;jamHit=0;$('#jam').style.display='flex';$('#jamfill').style.width='0';play('clank',0.9);shake();sparks()}
 function hitJam(){if(!jamNeed)return;jamHit++;$('#jamfill').style.width=(jamHit/jamNeed*100)+'%';play('clank',0.4);shake();sparks();if(jamHit>=jamNeed){jamNeed=0;$('#jam').style.display='none';pop('UNJAMMED!','#ffc94a');score+=(MOD.unjam||150);hud();setTimeout(nextDoc,150)}}
 function doCall(){const c=CALLS[callsDone===0?(Math.random()<0.5?0:1):2];callsDone++;ring();$('#say').innerHTML=c.say;$('#call').style.display='flex';
- if(c.eff==='slow')timeBonus+=dur*6/40;if(c.eff==='fast'){timeBonus-=dur*4/40;bpm=128}if(c.eff==='golf')golfForced=true;setTimeout(()=>$('#call').style.display='none',3200)}
+ if(c.eff==='slow')timeBonus+=dur*3/20;if(c.eff==='fast'){timeBonus-=dur/10;bpm=128}if(c.eff==='golf')golfForced=true;setTimeout(()=>$('#call').style.display='none',3200)}
 /* particles */
 let parts=[];function resize(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
-function burst(shred){const r=(shred?$('#zshred'):$('#zkeep')).getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height*0.6;for(let i=0;i<(shred?46:18);i++)parts.push({x:x+(Math.random()-.5)*60,y,vx:(Math.random()-.5)*5,vy:shred?Math.random()*-2-1:Math.random()*-6-2,w:shred?3:6,h:shred?14+Math.random()*16:6,rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:60+Math.random()*40,c:shred?(Math.random()<.15?'#ff3fa4':'#f4ead2'):(Math.random()<.5?'#3dff8a':'#ffc94a')})}
-function sparks(){const r=$('#zshred').getBoundingClientRect();for(let i=0;i<24;i++)parts.push({x:r.left+r.width/2,y:r.top+r.height*0.4,vx:(Math.random()-.5)*10,vy:(Math.random()-.8)*10,w:3,h:3,rot:0,vr:0,life:25,c:'#ffd166'})}
-function drawFx(){ctx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.rot+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}}
+/* shred strips are born inside the slot's span, fall at |vx| ≤ 0.6,
+   and are CLIPPED to the bin window (particleClip in layout.js) and
+   killed at its bottom — the old burst drew on the full-screen #fx
+   canvas unclipped, so strips sprayed onto the floor, left of the
+   cabinet and over the art. Jam sparks clip to the machine rect the
+   same way. KEEP particles (no clip) are unchanged. */
+function burst(shred){const r=(shred?$('#bin'):$('#zkeep')).getBoundingClientRect();const x=r.left+r.width/2,y=shred?r.top+4:r.top+r.height*0.6;
+ if(shred){const GL=GHLayout.computeLayout(innerWidth,innerHeight),sr=GL.slot,clip=GL.particleClip;
+  for(let i=0;i<24;i++)parts.push({x:sr.x+4+Math.random()*Math.max(1,sr.w-8),y:clip.y,vx:(Math.random()-.5)*1.2,vy:Math.random()*1.5+0.5,w:3,h:14+Math.random()*16,rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:60+Math.random()*40,c:Math.random()<.15?'#ff3fa4':'#f4ead2',clip,killY:clip.y+clip.h});return}
+ for(let i=0;i<18;i++)parts.push({x:x+(Math.random()-.5)*60,y,vx:(Math.random()-.5)*5,vy:Math.random()*-6-2,w:6,h:6,rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:60+Math.random()*40,c:Math.random()<.5?'#3dff8a':'#ffc94a'})}
+function sparks(){const r=$('#machine').getBoundingClientRect();const clip={x:r.left,y:r.top,w:r.width,h:r.height};for(let i=0;i<24;i++)parts.push({x:r.left+r.width/2,y:r.top+r.height*0.4,vx:(Math.random()-.5)*10,vy:(Math.random()-.8)*10,w:3,h:3,rot:0,vr:0,life:25,c:'#ffd166',clip})}
+function drawFx(){ctx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0&&!(p.killY&&p.y>p.killY));for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.rot+=p.vr;ctx.save();if(p.clip){ctx.beginPath();ctx.rect(p.clip.x,p.clip.y,p.clip.w,p.clip.h);ctx.clip()}ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}}
 /* loop */
 function loop(now){requestAnimationFrame(loop);drawFx();if(state!=='play')return;
  elapsed=(now-T0)/1000-timeBonus;if(jamNeed)T0+=0; const f=Math.max(0,Math.min(40,Math.floor(elapsed/dur*40)));
- $('#floor').textContent=f===0?'L':f;$('#floorfill').style.width=(f/40*100)+'%';
+ /* the feds ride DOWN to the basement office: 3 → 2 → 1 → L, and B is arrival — time up */
+ const FL=['3','2','1','L'];$('#floor').textContent=f>=40?'B':FL[Math.floor(f/10)];$('#floorfill').style.width=(f/40*100)+'%';
  if(f!==lastFloor){lastFloor=f;if(f>=34){play('tick',0.5);$('#vig').style.boxShadow=`inset 0 0 ${60+f*3}px ${10+(f-34)*6}px rgba(255,0,60,.45)`;bpm=Math.max(bpm,132)}}
  if(MOD.calls!==0){if(callsDone===0&&elapsed>dur*0.3)doCall();if(callsDone===1&&elapsed>dur*0.68)doCall();}
  if(elapsed>=dur)endGame()}
@@ -354,19 +458,19 @@ requestAnimationFrame(loop);
 /* input */
 let drag=null;
 docEl.addEventListener('pointerdown',e=>{if(state!=='play'||!cur||jamNeed)return;drag={x:e.clientX,y:e.clientY};docEl.setPointerCapture(e.pointerId);docEl.style.transition='none';play('place',0.3)});
-docEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;docEl.style.transform=`translate(${dx}px,calc(-50% + ${dy*0.3}px)) rotate(${dx/14}deg)`;$('#zshred').classList.toggle('hot',dx>60);$('#zkeep').classList.toggle('hot',dx<-60)});
-docEl.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;$('#zshred').classList.remove('hot');$('#zkeep').classList.remove('hot');if(Math.abs(dx)>70)decide(dx>0);else{docEl.style.transition='transform .2s';docEl.style.transform='translateY(-50%)'}});
+docEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;docEl.style.transform=`translate(${dx}px,calc(-50% + ${dy*0.3}px)) rotate(${dx/14}deg)`;$('#zshred').classList.toggle('hot',dx<-60);$('#zkeep').classList.toggle('hot',dx>60)});
+docEl.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;$('#zshred').classList.remove('hot');$('#zkeep').classList.remove('hot');if(Math.abs(dx)>70)decide(dx<0);else{docEl.style.transition='transform .2s';docEl.style.transform='translateY(-50%)'}});
 $('#bkeep').onclick=()=>decide(false);$('#bshred').onclick=()=>decide(true);
 $('#jam').addEventListener('pointerdown',hitJam);
 addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();return hitJam()}
- if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')decide(false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')decide(true);
+ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')decide(true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')decide(false);
  if((e.code==='Space'||e.key==='Enter')&&state!=='play'){e.preventDefault();start()}});
 /* flow */
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  MOD=forcedMod||MODS[Math.random()*MODS.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
  score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;$('#jam').style.display='none';$('#vig').style.boxShadow='';
- buildDeck();hud();T0=performance.now();if(!muted)startMusic();nextDoc()}
+ buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;$('#jam').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
  setTimeout(()=>{showPaper()},2600)}
@@ -374,7 +478,7 @@ function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOL
  if(evidence<=3)return{h:'RAIDER WALKS WITH A SLAP ON THE WRIST',d:`Agents recovered ${evidence} document${evidence>1?'s':''} and a strong smell of burning paper. A $40K fine and a stern look.`,tier:'SLAP ON THE WRIST',heat:-10,morty:'+1',cash:'−$40K fine'};
  return{h:'RAIDER IN CUFFS: "IT WAS THE SHREDDER\'S FAULT"',d:`Feds haul out ${evidence} pieces of evidence. The perp walk is scheduled for 9 AM — wear the good suit.`,tier:'PERP WALK',heat:+25,morty:'−2',cash:'−$120K bail'}}
 function showPaper(){document.body.classList.add('menu');const g=grade();const acc=Math.round(100*(shredded+alibis)/Math.max(1,shredded+alibis+evidence+lost));
- $('#paper').innerHTML=`<div class="mast">The Daily Ticker</div><div class="date">NEW YORK · FRIDAY, OCTOBER 17, 1986 · LATE EDITION · 25¢</div><div class="head">${g.h}</div><div class="deck">${g.d}${lost?` ${lost} alibi${lost>1?'s were':' was'} "accidentally" shredded.`:''}</div>
+ $('#paper').innerHTML=`<div class="mast">The Daily Ticker</div><div class="date">NEW YORK · FRIDAY, OCTOBER 17, 1980 · LATE EDITION · 25¢</div><div class="head">${g.h}</div><div class="deck">${g.d}${lost?` ${lost} alibi${lost>1?'s were':' was'} "accidentally" shredded.`:''}</div>
  <div class="stats"><div class="stat"><b>${score.toLocaleString()}</b>score</div><div class="stat"><b>${shredded}</b>shredded</div><div class="stat"><b>${evidence}</b>evidence</div><div class="stat"><b>${alibis}</b>alibis kept</div><div class="stat"><b>x${1+Math.floor(best/4)}</b>best combo</div><div class="stat"><b>${acc}%</b>accuracy</div></div>
  <div class="payoff"><b>VERDICT: ${g.tier}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · Morty ${g.morty} · ${g.cash}</div>`;
  try{localStorage.setItem('goingHostile.shredder',JSON.stringify({score,evidence,alibis,lost,tier:g.tier,heat:g.heat,at:Date.now()}))}catch(e){}
@@ -383,7 +487,7 @@ function showPaper(){document.body.classList.add('menu');const g=grade();const a
  $('#end').style.display='flex'}
 $('#start').onclick=start;
 $('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score},'*')}catch(e){}};$('#again').onclick=start;
-$('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${r.tier} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://bryansoukup.github.io/corporate-raider-demo/preview/shredder/`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
+$('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${r.tier} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://appealinglabs.itch.io/going-hostile`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
 window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id}};
 /* wishlist */
 const SRC=location.hostname.includes('itch')?'itch':location.hostname.includes('github.io')?'preview':'other';
