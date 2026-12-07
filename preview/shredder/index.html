@@ -261,7 +261,7 @@ const DIRT=[
 ['Napkin Sketch: Pyramid','It\'s not a pyramid scheme. It\'s a triangle opportunity.'],
 ['Merger Codebook','"The eagle has landed" means "buy." Everything means "buy."'],
 ['Audio Cassette: "Mixtape for the Feds"','Track 1: "I Did It (Allegedly)."'],
-['Expense Report: One Lamborgreedy','Category: "stationery."'],
+['Expense Report: One Valcanti','Category: "stationery."'],
 ['Envelope Marked "HUSH MONEY"','You labeled it. Why did you label it.'],
 ['Confession Written in Glitter Pen','Very festive. Very admissible.'],
 ["Expense Report: Steakhouse", "Client dinner. Client was me. Billed to Skyjet."],
@@ -351,16 +351,16 @@ addEventListener('load',layoutMachine);
 layoutMachine();
 /* ---------- state ---------- */
 let MOD=MODS[0],baseDur=60,goldCount=0;const STEAM_URL=''; /* TODO: paste https://store.steampowered.com/app/<APPID>/Going_Hostile/ once the app exists */
-let state='title',T0=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lost=0,combo=0,best=0,shredded=0,cur=null,deck=[],n=0,jamNeed=0,jamHit=0,callsDone=0,timeBonus=0,lastFloor=0,golfForced=false,goldDone=false;
+let state='title',T0=0,lastNow=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lost=0,combo=0,best=0,shredded=0,cur=null,deck=[],n=0,jamNeed=0,jamHit=0,callsDone=0,timeBonus=0,lastFloor=0,golfForced=false,goldDone=false;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});deck=shuffle(d.concat(c))}
 function nextDoc(){if(state!=='play')return;let d;
  if(golfForced){d={t:CLEAN[0][0],b:'Morty said KEEP IT. Morty is sweating.',dirt:false};golfForced=false}
  else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
  else{d=deck[n%deck.length];n++}
- cur=d;const stampOn=MOD.stamps===0?false:(n<10||Math.random()<0.45);const id=('00'+(Math.random()*999|0)).slice(-3);
+ cur=d;const stampOn=EMBED?true:(MOD.stamps===0?false:(n<10||Math.random()<0.45));const id=('00'+(Math.random()*999|0)).slice(-3);
  docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
- docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}">${d.dirt?(d.gold?'BURN IT':'PRIVATE'):'ALIBI'}</div>`:''}`;
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
  requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
  play('slide',0.5)}
 function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
@@ -448,7 +448,7 @@ function sparks(){const r=$('#machine').getBoundingClientRect();const clip={x:r.
 function drawFx(){ctx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0&&!(p.killY&&p.y>p.killY));for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.rot+=p.vr;ctx.save();if(p.clip){ctx.beginPath();ctx.rect(p.clip.x,p.clip.y,p.clip.w,p.clip.h);ctx.clip()}ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}}
 /* loop */
 function loop(now){requestAnimationFrame(loop);drawFx();if(state!=='play')return;
- elapsed=(now-T0)/1000-timeBonus;if(jamNeed)T0+=0; const f=Math.max(0,Math.min(40,Math.floor(elapsed/dur*40)));
+ if(jamNeed)T0+=now-lastNow;lastNow=now;elapsed=(now-T0)/1000-timeBonus; const f=Math.max(0,Math.min(40,Math.floor(elapsed/dur*40)));
  /* the feds ride DOWN to the basement office: 3 → 2 → 1 → L, and B is arrival — time up */
  const FL=['3','2','1','L'];$('#floor').textContent=f>=40?'B':FL[Math.floor(f/10)];$('#floorfill').style.width=(f/40*100)+'%';
  if(f!==lastFloor){lastFloor=f;if(f>=34){play('tick',0.5);$('#vig').style.boxShadow=`inset 0 0 ${60+f*3}px ${10+(f-34)*6}px rgba(255,0,60,.45)`;bpm=Math.max(bpm,132)}}
@@ -468,19 +468,19 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 /* flow */
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
- MOD=forcedMod||MODS[Math.random()*MODS.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
+ const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
  score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;$('#jam').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;$('#jam').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
  setTimeout(()=>{showPaper()},2600)}
-function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOLF SCORECARD',d:'Investigators left "visibly annoyed." The raider offered them a mint.',tier:'CLEAN AS A WHISTLE',heat:-30,morty:'+3',cash:'+$0 (legal fees saved: $60K)'};
- if(evidence<=3)return{h:'RAIDER WALKS WITH A SLAP ON THE WRIST',d:`Agents recovered ${evidence} document${evidence>1?'s':''} and a strong smell of burning paper. A $40K fine and a stern look.`,tier:'SLAP ON THE WRIST',heat:-10,morty:'+1',cash:'−$40K fine'};
- return{h:'RAIDER IN CUFFS: "IT WAS THE SHREDDER\'S FAULT"',d:`Feds haul out ${evidence} pieces of evidence. The perp walk is scheduled for 9 AM — wear the good suit.`,tier:'PERP WALK',heat:+25,morty:'−2',cash:'−$120K bail'}}
+function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOLF SCORECARD',d:'Investigators left "visibly annoyed." The raider offered them a mint.',tier:'CLEAN AS A WHISTLE',heat:-30,morty:'+3',cash:'Deposit: Morty recovers the legal reserve — +$15,000'};
+ if(evidence<=3)return{h:'RAIDER WALKS WITH A SLAP ON THE WRIST',d:`Agents recovered ${evidence} document${evidence>1?'s':''} and a strong smell of burning paper. A stern look, and a speech about it.`,tier:'SLAP ON THE WRIST',heat:-10,morty:'+1',cash:'Slap on the wrist, no fine — already paid by the lawyers\' retainer'};
+ return{h:'RAIDER IN CUFFS: "IT WAS THE SHREDDER\'S FAULT"',d:`Feds haul out ${evidence} pieces of evidence. The perp walk is scheduled for 9 AM — wear the good suit.`,tier:'PERP WALK',heat:+25,morty:'−2',cash:'Cash-out: bail — the precinct takes $120,000'}}
 function showPaper(){document.body.classList.add('menu');const g=grade();const acc=Math.round(100*(shredded+alibis)/Math.max(1,shredded+alibis+evidence+lost));
  $('#paper').innerHTML=`<div class="mast">The Daily Ticker</div><div class="date">NEW YORK · FRIDAY, MAY 23, 1980 · LATE EDITION · 25¢</div><div class="head">${g.h}</div><div class="deck">${g.d}${lost?` ${lost} alibi${lost>1?'s were':' was'} "accidentally" shredded.`:''}</div>
  <div class="stats"><div class="stat"><b>${score.toLocaleString()}</b>score</div><div class="stat"><b>${shredded}</b>shredded</div><div class="stat"><b>${evidence}</b>evidence</div><div class="stat"><b>${alibis}</b>alibis kept</div><div class="stat"><b>x${1+Math.floor(best/4)}</b>best combo</div><div class="stat"><b>${acc}%</b>accuracy</div></div>
- <div class="payoff"><b>VERDICT: ${g.tier}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · Morty ${g.morty} · ${g.cash}</div>`;
+ <div class="payoff"><b>VERDICT: ${g.tier}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · ${g.cash}</div>`;
  try{localStorage.setItem('goingHostile.shredder',JSON.stringify({score,evidence,alibis,lost,tier:g.tier,heat:g.heat,at:Date.now()}))}catch(e){}
  window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id};
  if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score},'*')}catch(e){}}
