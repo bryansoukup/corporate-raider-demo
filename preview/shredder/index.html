@@ -76,6 +76,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 #doc .stamp{position:absolute;right:12px;bottom:18px;transform:rotate(-14deg);font-family:Bungee;font-size:clamp(14px,3.6vw,20px);padding:4px 8px;border:3px solid;border-radius:6px;opacity:.85}
 #doc .stamp.dirt{color:#c4001e;border-color:#c4001e}
 #doc .stamp.clean{color:#0b7a3a;border-color:#0b7a3a}
+#doc .stamp.smudged{filter:blur(3px);opacity:.45}
 #doc.flyL{transition:transform .22s ease-in,opacity .22s;opacity:0}
 #doc.flyR{transition:transform .22s ease-in,opacity .22s;opacity:0}
 /* controls */
@@ -169,6 +170,7 @@ body:not(.embed) #cont{display:none}
     <div class="tag">THE FEDS ARE IN THE ELEVATOR.</div>
     <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that could put you in prison.</div></div>
     <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
+    <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
     <button class="btn go" id="start">SHRED LIKE YOUR FREEDOM DEPENDS ON IT</button>
     <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
     <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
@@ -352,15 +354,30 @@ layoutMachine();
 /* ---------- state ---------- */
 let MOD=MODS[0],baseDur=60,goldCount=0;const STEAM_URL=''; /* TODO: paste https://store.steampowered.com/app/<APPID>/Going_Hostile/ once the app exists */
 let state='title',T0=0,lastNow=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lost=0,combo=0,best=0,shredded=0,cur=null,deck=[],n=0,jamNeed=0,jamHit=0,callsDone=0,timeBonus=0,lastFloor=0,golfForced=false,goldDone=false;
+/* follow-up #17 (2026-12-09): the receipts — the decisive mistakes,
+   by title, for the hearing downstream — and the curveball state. */
+let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startledUntil=0;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});deck=shuffle(d.concat(c))}
 function nextDoc(){if(state!=='play')return;let d;
  if(golfForced){d={t:CLEAN[0][0],b:'Morty said KEEP IT. Morty is sweating.',dirt:false};golfForced=false}
  else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
  else{d=deck[n%deck.length];n++}
- cur=d;const stampOn=EMBED?true:(MOD.stamps===0?false:(n<10||Math.random()<0.45));const id=('00'+(Math.random()*999|0)).slice(-3);
+ cur=d;dealt++;
+ /* LABELS FADE (follow-up #17): the first four papers are the
+    tutorial — stamped, legible. Then the stamps smudge, then
+    they stop: the back of the deck is read, not stamped. A
+    smudged stamp shows a stamp was there and nothing else. */
+ let stampMode='none';
+ if(MOD.stamps!==0){
+   if(!EMBED)stampMode=(n<10||Math.random()<0.45)?'full':'none';
+   else if(dealt<=4)stampMode='full';
+   else if(dealt<=9)stampMode=Math.random()<0.6?'full':(Math.random()<0.5?'smudged':'none');
+   else stampMode=Math.random()<0.25?'full':(Math.random()<0.35?'smudged':'none');
+ }
+ const stampOn=stampMode!=='none';const id=('00'+(Math.random()*999|0)).slice(-3);
  docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
- docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
  requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
  play('slide',0.5)}
 function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
@@ -414,7 +431,7 @@ function feedDoc(done){const machine=$('#machine');
  }else{
   requestAnimationFrame(()=>{docEl.style.transition='transform .18s ease-out';docEl.style.transform=atSlot;
    setTimeout(()=>{docEl.style.transition='transform .26s linear, clip-path .26s linear';docEl.style.transform=sunk;docEl.style.clipPath='inset(0 0 100% 0)';setTimeout(finish,270)},190)})}}
-function decide(shred){if(state!=='play'||!cur||jamNeed)return;const d=cur;cur=null;
+function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.now()<startledUntil)return;const d=cur;cur=null;
  const zone=shred?$('#zshred'):$('#zkeep');zone.classList.add('hot');setTimeout(()=>zone.classList.remove('hot'),240);
  if(shred){feedDoc(()=>resolveDoc(d,true))}
  else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
@@ -424,14 +441,35 @@ function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.d
   if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
   if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.10))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
  }else{combo=0;play('wrong',0.8);if(live){shake();flash()}
-  if(shred){lost++;addStrips();if(live){burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
-  else{evidence++;play('glitch');if(live)pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
+  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
+  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
  hud();setTimeout(nextDoc,200)}
 function flash(){const v=$('#vig');v.style.boxShadow='inset 0 0 120px 40px rgba(255,0,60,.7)';setTimeout(()=>v.style.boxShadow='',220)}
 function startJam(){jamNeed=7;jamHit=0;$('#jam').style.display='flex';$('#jamfill').style.width='0';play('clank',0.9);shake();sparks()}
 function hitJam(){if(!jamNeed)return;jamHit++;$('#jamfill').style.width=(jamHit/jamNeed*100)+'%';play('clank',0.4);shake();sparks();if(jamHit>=jamNeed){jamNeed=0;$('#jam').style.display='none';pop('UNJAMMED!','#ffc94a');score+=(MOD.unjam||150);hud();setTimeout(nextDoc,150)}}
 function doCall(){const c=CALLS[callsDone===0?(Math.random()<0.5?0:1):2];callsDone++;ring();$('#say').innerHTML=c.say;$('#call').style.display='flex';
  if(c.eff==='slow')timeBonus+=dur*3/20;if(c.eff==='fast'){timeBonus-=dur/10;bpm=128}if(c.eff==='golf')golfForced=true;setTimeout(()=>$('#call').style.display='none',3200)}
+/* CURVEBALLS (follow-up #17) — timed pressure, not cutscenes:
+   the loop keeps running through both. */
+/* (a) AUNT ROSA CALLS at the run's midpoint (embedded game only —
+   her voice clip ships with the game). Warm, brief, and while
+   he's answering, the paper on the belt SLIPS A SLOT: gone,
+   undecided, behind the cabinet. Attention is the cost. */
+function doRosa(){ring();const call=$('#call');const img=call.querySelector('img');const who=call.querySelector('.who');
+ img.src='art/rosa.jpg';who.textContent='📞 AUNT ROSA';
+ $('#say').innerHTML="Baby? It's Rosa. I can hear that machine going — you're working too late again. Eat something when this is done, you hear me? And tell Sal his godson asks for him. Go on, now. Don't let an old lady keep you.";
+ call.style.display='flex';
+ let au=null;try{au=new Audio('rosa-call.mp3');au.play().catch(()=>{})}catch(e){}
+ if(cur){cur=null;docEl.style.transition='transform .3s ease-in, opacity .3s';docEl.style.transform='translate(-30vw,-30%) rotate(-20deg)';docEl.style.opacity=0;pop('IT SLIPPED BEHIND THE CABINET','#ffc94a');setTimeout(()=>{if(state==='play')nextDoc()},450)}
+ const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER'};
+ if(au)au.onended=hide;setTimeout(hide,9000)}
+/* (b) THE CLEANING CREW, late: door, cart, lights — a startle
+   that freezes his hands for the better part of a second while
+   the elevator keeps coming. */
+function doCrew(){try{play('clank',1)}catch(e){}shake();startledUntil=performance.now()+900;
+ const v=$('#vig');v.style.boxShadow='inset 0 0 160px 60px rgba(255,255,255,.55)';setTimeout(()=>v.style.boxShadow='',320);
+ if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(4deg)';setTimeout(()=>{if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(-2deg)'}},150)}
+ pop('🚪 THE CLEANING CREW — CART IN THE DOOR!','#ffffff')}
 /* particles */
 let parts=[];function resize(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
 /* shred strips are born inside the slot's span, fall at |vx| ≤ 0.6,
@@ -453,6 +491,8 @@ function loop(now){requestAnimationFrame(loop);drawFx();if(state!=='play')return
  const FL=['3','2','1','L'];$('#floor').textContent=f>=40?'B':FL[Math.floor(f/10)];$('#floorfill').style.width=(f/40*100)+'%';
  if(f!==lastFloor){lastFloor=f;if(f>=34){play('tick',0.5);$('#vig').style.boxShadow=`inset 0 0 ${60+f*3}px ${10+(f-34)*6}px rgba(255,0,60,.45)`;bpm=Math.max(bpm,132)}}
  if(MOD.calls!==0){if(callsDone===0&&elapsed>dur*0.3)doCall();if(callsDone===1&&elapsed>dur*0.68)doCall();}
+ if(EMBED&&!rosaDone&&elapsed>dur*0.5){rosaDone=true;doRosa()}
+ if(!crewDone&&elapsed>dur*0.8){crewDone=true;doCrew()}
  if(elapsed>=dur)endGame()}
 requestAnimationFrame(loop);
 /* input */
@@ -469,7 +509,7 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
- score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;$('#jam').style.display='none';$('#vig').style.boxShadow='';
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;$('#jam').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;$('#jam').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
@@ -482,13 +522,13 @@ function showPaper(){document.body.classList.add('menu');const g=grade();const a
  <div class="stats"><div class="stat"><b>${score.toLocaleString()}</b>score</div><div class="stat"><b>${shredded}</b>shredded</div><div class="stat"><b>${evidence}</b>evidence</div><div class="stat"><b>${alibis}</b>alibis kept</div><div class="stat"><b>x${1+Math.floor(best/4)}</b>best combo</div><div class="stat"><b>${acc}%</b>accuracy</div></div>
  <div class="payoff"><b>VERDICT: ${g.tier}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · ${g.cash}</div>`;
  try{localStorage.setItem('goingHostile.shredder',JSON.stringify({score,evidence,alibis,lost,tier:g.tier,heat:g.heat,at:Date.now()}))}catch(e){}
- window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id};
- if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score},'*')}catch(e){}}
+ window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice()};
+ if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice()},'*')}catch(e){}}
  $('#end').style.display='flex'}
 $('#start').onclick=start;
-$('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score},'*')}catch(e){}};$('#again').onclick=start;
+$('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score,keptDirt:r.keptDirt||[],shreddedKeepers:r.shreddedKeepers||[]},'*')}catch(e){}};$('#again').onclick=start;
 $('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${r.tier} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://appealinglabs.itch.io/going-hostile`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
-window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id}};
+window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt}};
 /* wishlist */
 const SRC=location.hostname.includes('itch')?'itch':location.hostname.includes('github.io')?'preview':'other';
 if(SRC==='itch')document.querySelectorAll('.backlink').forEach(a=>a.style.display='none');
