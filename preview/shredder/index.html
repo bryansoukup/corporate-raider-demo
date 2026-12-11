@@ -96,6 +96,10 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 #jambar{width:min(60vw,320px);height:16px;border:2px solid #fff;border-radius:8px;margin-top:14px;overflow:hidden}
 #jamfill{height:100%;width:0;background:var(--gold)}
 @keyframes blink{to{opacity:.55}}
+/* cleaning crew — witnesses in the room: a banner, not a wall;
+   it never takes pointer input, it just makes feeding pointless */
+#crew{position:absolute;left:50%;top:12%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(24,20,8,.94);border:2px solid var(--gold);border-radius:14px;padding:8px 14px;z-index:6;box-shadow:0 0 26px rgba(255,201,74,.45);font-family:Bungee;font-size:clamp(13px,2.6vw,19px);color:var(--gold);white-space:nowrap;animation:slidein .25s ease-out}
+#crew .sub{font-family:"IBM Plex Mono";font-size:11px;color:#fff;white-space:nowrap}
 /* call */
 #call{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(92vw,520px);display:none;gap:12px;align-items:center;background:rgba(11,6,24,.94);border:2px solid var(--cyan);border-radius:16px;padding:10px;z-index:6;box-shadow:0 0 30px rgba(46,230,255,.5);animation:slidein .25s ease-out}
 @keyframes slidein{from{transform:translate(-50%,-30px);opacity:0}}
@@ -160,6 +164,7 @@ body:not(.embed) #cont{display:none}
   <div id="ctrl"><button class="btn bs" id="bshred">← SHRED<span class="hint">A / ←</span></button><button class="btn bk" id="bkeep">KEEP →<span class="hint">D / →</span></button></div>
   <div id="call"><img src="art/morty.jpg" alt="Morty"><div><div class="who">📞 MORTY · YOUR LAWYER</div><div class="say" id="say"></div></div></div>
   <div id="jam"><div class="big">JAMMED!</div><div class="sub">MASH SPACE / TAP ANYWHERE</div><div id="jambar"><div id="jamfill"></div></div></div>
+  <div id="crew"><span>🧹 THE CLEANING CREW IS IN THE ROOM</span><span class="sub">WITNESSES — HANDS OFF THE PAPER</span></div>
   <div id="vig"></div>
   <div id="modban"></div><div id="modpill"></div>
   <div id="feds"></div>
@@ -325,7 +330,7 @@ const MODS=[
  {id:'none',name:'Business as Usual',desc:'A normal night of committing crimes against paper.'},
  {id:'audit',name:'Audit Season',desc:'No stamps. Read every file. Points ×1.5.',stamps:0,mult:1.5},
  {id:'happy',name:'Happy Hour',desc:'Feds took the express. 45 seconds. Combo builds twice as fast.',dur:45,comboStep:2},
- {id:'jam',name:'Cheap Shredder',desc:'Jams way more often. Unjamming pays +300.',jam:0.25,unjam:300},
+ {id:'jam',name:'Cheap Shredder',desc:'Jams way more often. Unjamming pays +300.',jam:0.15,unjam:300},
  {id:'vacation',name:'Morty on Vacation',desc:'No calls from your lawyer. You are on your own.',calls:0},
  {id:'smudge',name:'Spilled Martini',desc:'Fine print is smudged. Titles only. Points ×1.25.',noBody:true,mult:1.25},
  {id:'ledgers',name:'Insider Week',desc:'TWO golden ledgers. Both worth ×5.',golds:2},
@@ -357,6 +362,13 @@ let state='title',T0=0,lastNow=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lo
 /* follow-up #17 (2026-12-09): the receipts — the decisive mistakes,
    by title, for the hearing downstream — and the curveball state. */
 let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startledUntil=0;
+/* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+   one with being distracted by the cleaning crew"): the crew is
+   a real interruption now, not a 0.9 s startle — crewAt is the
+   run's scheduled visit (a random mid-run point, set in start),
+   crewUntil the moment they leave (real time; the feds' clock
+   does NOT pause for them — see doCrew). */
+let crewUntil=0,crewAt=0,crewToken=0;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});deck=shuffle(d.concat(c))}
 function nextDoc(){if(state!=='play')return;let d;
@@ -431,7 +443,7 @@ function feedDoc(done){const machine=$('#machine');
  }else{
   requestAnimationFrame(()=>{docEl.style.transition='transform .18s ease-out';docEl.style.transform=atSlot;
    setTimeout(()=>{docEl.style.transition='transform .26s linear, clip-path .26s linear';docEl.style.transform=sunk;docEl.style.clipPath='inset(0 0 100% 0)';setTimeout(finish,270)},190)})}}
-function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.now()<startledUntil)return;const d=cur;cur=null;
+function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.now()<startledUntil)return;if(performance.now()<crewUntil)return;const d=cur;cur=null;
  const zone=shred?$('#zshred'):$('#zkeep');zone.classList.add('hot');setTimeout(()=>zone.classList.remove('hot'),240);
  if(shred){feedDoc(()=>resolveDoc(d,true))}
  else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
@@ -439,7 +451,7 @@ function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.d
  if(correct){combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
   if(shred){shredded++;addStrips();if(live){burst(true);pop(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0],'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
   if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
-  if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.10))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
+  if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.05))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
  }else{combo=0;play('wrong',0.8);if(live){shake();flash()}
   if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
   else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
@@ -463,13 +475,24 @@ function doRosa(){ring();const call=$('#call');const img=call.querySelector('img
  if(cur){cur=null;docEl.style.transition='transform .3s ease-in, opacity .3s';docEl.style.transform='translate(-30vw,-30%) rotate(-20deg)';docEl.style.opacity=0;pop('IT SLIPPED BEHIND THE CABINET','#ffc94a');setTimeout(()=>{if(state==='play')nextDoc()},450)}
  const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER'};
  if(au)au.onended=hide;setTimeout(hide,9000)}
-/* (b) THE CLEANING CREW, late: door, cart, lights — a startle
-   that freezes his hands for the better part of a second while
-   the elevator keeps coming. */
+/* (b) THE CLEANING CREW — a real interruption since the
+   Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+   one with being distracted by the cleaning crew entering").
+   The crew comes in mid-run (crewAt, once): door, cart, lights,
+   the startle — and then they STAY a few seconds. While they're
+   in the room there are witnesses: feeding is ignored (decide
+   and the drag both check crewUntil), the paper just sits
+   there, and the FEDS KEEP COMING — unlike a jam, which freezes
+   the clock (T0) while you mash, the crew costs live seconds
+   off the elevator. Time and nerve, not mashing. Then they
+   move on and the room is yours again. */
 function doCrew(){try{play('clank',1)}catch(e){}shake();startledUntil=performance.now()+900;
  const v=$('#vig');v.style.boxShadow='inset 0 0 160px 60px rgba(255,255,255,.55)';setTimeout(()=>v.style.boxShadow='',320);
  if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(4deg)';setTimeout(()=>{if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(-2deg)'}},150)}
- pop('🚪 THE CLEANING CREW — CART IN THE DOOR!','#ffffff')}
+ pop('🚪 THE CLEANING CREW — CART IN THE DOOR!','#ffffff');
+ crewUntil=performance.now()+4500;const tok=++crewToken;
+ $('#crew').style.display='flex';
+ setTimeout(()=>{if(tok!==crewToken||state!=='play')return;$('#crew').style.display='none';pop("🧹 CREW'S GONE — BACK TO WORK",'#ffc94a')},4500)}
 /* particles */
 let parts=[];function resize(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
 /* shred strips are born inside the slot's span, fall at |vx| ≤ 0.6,
@@ -492,12 +515,12 @@ function loop(now){requestAnimationFrame(loop);drawFx();if(state!=='play')return
  if(f!==lastFloor){lastFloor=f;if(f>=34){play('tick',0.5);$('#vig').style.boxShadow=`inset 0 0 ${60+f*3}px ${10+(f-34)*6}px rgba(255,0,60,.45)`;bpm=Math.max(bpm,132)}}
  if(MOD.calls!==0){if(callsDone===0&&elapsed>dur*0.3)doCall();if(callsDone===1&&elapsed>dur*0.68)doCall();}
  if(EMBED&&!rosaDone&&elapsed>dur*0.5){rosaDone=true;doRosa()}
- if(!crewDone&&elapsed>dur*0.8){crewDone=true;doCrew()}
+ if(!crewDone&&elapsed>crewAt&&$('#call').style.display!=='flex'){crewDone=true;doCrew()}
  if(elapsed>=dur)endGame()}
 requestAnimationFrame(loop);
 /* input */
 let drag=null;
-docEl.addEventListener('pointerdown',e=>{if(state!=='play'||!cur||jamNeed)return;drag={x:e.clientX,y:e.clientY};docEl.setPointerCapture(e.pointerId);docEl.style.transition='none';play('place',0.3)});
+docEl.addEventListener('pointerdown',e=>{if(state!=='play'||!cur||jamNeed)return;if(performance.now()<crewUntil)return;drag={x:e.clientX,y:e.clientY};docEl.setPointerCapture(e.pointerId);docEl.style.transition='none';play('place',0.3)});
 docEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;docEl.style.transform=`translate(${dx}px,calc(-50% + ${dy*0.3}px)) rotate(${dx/14}deg)`;$('#zshred').classList.toggle('hot',dx<-60);$('#zkeep').classList.toggle('hot',dx>60)});
 docEl.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;$('#zshred').classList.remove('hot');$('#zkeep').classList.remove('hot');if(Math.abs(dx)>70)decide(dx<0);else{docEl.style.transition='transform .2s';docEl.style.transform='translateY(-50%)'}});
 $('#bkeep').onclick=()=>decide(false);$('#bshred').onclick=()=>decide(true);
@@ -509,9 +532,9 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
- score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;$('#jam').style.display='none';$('#vig').style.boxShadow='';
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.42+Math.random()*0.2);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
-function endGame(){state='end';cur=null;jamNeed=0;$('#jam').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
+function endGame(){state='end';cur=null;jamNeed=0;crewUntil=0;crewToken++;$('#jam').style.display='none';$('#crew').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
  setTimeout(()=>{showPaper()},2600)}
 function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOLF SCORECARD',d:'Investigators left "visibly annoyed." The raider offered them a mint.',tier:'CLEAN AS A WHISTLE',heat:-30,morty:'+3',cash:'Deposit: Morty recovers the legal reserve — +$15,000'};
@@ -528,7 +551,7 @@ function showPaper(){document.body.classList.add('menu');const g=grade();const a
 $('#start').onclick=start;
 $('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score,keptDirt:r.keptDirt||[],shreddedKeepers:r.shreddedKeepers||[]},'*')}catch(e){}};$('#again').onclick=start;
 $('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${r.tier} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://appealinglabs.itch.io/going-hostile`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
-window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt}};
+window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},get crew(){return performance.now()<crewUntil},get crewDone(){return crewDone},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt}};
 /* wishlist */
 const SRC=location.hostname.includes('itch')?'itch':location.hostname.includes('github.io')?'preview':'other';
 if(SRC==='itch')document.querySelectorAll('.backlink').forEach(a=>a.style.display='none');
