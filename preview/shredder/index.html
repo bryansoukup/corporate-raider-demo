@@ -365,9 +365,16 @@ let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startle
 /* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew"): the crew is
    a real interruption now, not a 0.9 s startle — crewAt is the
-   run's scheduled visit (a random mid-run point, set in start),
-   crewUntil the moment they leave (real time; the feds' clock
-   does NOT pause for them — see doCrew). */
+   run's scheduled visit (set in start), crewUntil the moment
+   they leave (real time; the feds' clock does NOT pause for
+   them — see doCrew).
+   SPACING (Clarity Pass Fix 9, 2026-12-11): the band moved
+   from 42–62% to 64–70% of the run. Rosa's call sits at the
+   midpoint (50%) and her shortened card is gone by ~62% even
+   on the fallback timer; the crew now cannot land inside it,
+   and on the short 45 s mod the loop's standing rule — the
+   crew waits while a call card is up — keeps the two beats
+   sequential, never stacked. */
 let crewUntil=0,crewAt=0,crewToken=0;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});deck=shuffle(d.concat(c))}
@@ -466,15 +473,22 @@ function doCall(){const c=CALLS[callsDone===0?(Math.random()<0.5?0:1):2];callsDo
 /* (a) AUNT ROSA CALLS at the run's midpoint (embedded game only —
    her voice clip ships with the game). Warm, brief, and while
    he's answering, the paper on the belt SLIPS A SLOT: gone,
-   undecided, behind the cabinet. Attention is the cost. */
+   undecided, behind the cabinet. Attention is the cost.
+   SHORTENED (Clarity Pass Fix 9, Bryan, 2026-12-11: "the
+   cleaning crew pause happens almost on top of Rosa's call
+   (Rosa's call needs to be shroter)"): her line is cut from
+   39 words to 27 — the double dismissal is one now — and the
+   clip re-rendered on her CAST recipe (7.9 s, was 12.6 s).
+   The crew's band moved later to match (see crewAt in
+   start): the two interruptions can no longer stack. */
 function doRosa(){ring();const call=$('#call');const img=call.querySelector('img');const who=call.querySelector('.who');
  img.src='art/rosa.jpg';who.textContent='📞 AUNT ROSA';
- $('#say').innerHTML="Baby? It's Rosa. I can hear that machine going — you're working too late again. Eat something when this is done, you hear me? And tell Sal his godson asks for him. Go on, now. Don't let an old lady keep you.";
+ $('#say').innerHTML="Baby? It's Rosa. You're working too late again — eat something when this is done, you hear me? Tell Sal his godson asks for him. Go on, now.";
  call.style.display='flex';
  let au=null;try{au=new Audio('rosa-call.mp3');au.play().catch(()=>{})}catch(e){}
  if(cur){cur=null;docEl.style.transition='transform .3s ease-in, opacity .3s';docEl.style.transform='translate(-30vw,-30%) rotate(-20deg)';docEl.style.opacity=0;pop('IT SLIPPED BEHIND THE CABINET','#ffc94a');setTimeout(()=>{if(state==='play')nextDoc()},450)}
  const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER'};
- if(au)au.onended=hide;setTimeout(hide,9000)}
+ if(au)au.onended=hide;setTimeout(hide,7000)}
 /* (b) THE CLEANING CREW — a real interruption since the
    Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew entering").
@@ -532,7 +546,7 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
- score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.42+Math.random()*0.2);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;crewUntil=0;crewToken++;$('#jam').style.display='none';$('#crew').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
