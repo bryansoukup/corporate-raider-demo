@@ -1,0 +1,15 @@
+Music credits for the files in this folder.
+
+HEARING CUE — hearing-dirt-rhodes-bed.mp3
+	"Dirt Rhodes" Kevin MacLeod (incompetech.com)
+	Licensed under Creative Commons: By Attribution 4.0 License
+	http://creativecommons.org/licenses/by/4.0/
+
+	The wired file is a bed edit of the Satin Doll candidate loop
+	(satin-doll-r1a-dirt-rhodes.mp3, 70.2 s): gained down 9.6 dB to
+	RMS ≈ −25 dBFS for the hearing scenes (Bryan's pick, 2026-12-14).
+	Tempo, pitch and the loop seam are unchanged.
+
+All other tracks in this folder (hearing-r1a-loop.mp3,
+hearing-r1b-loop.mp3, satin-doll-r5c-loop.mp3) are original cues
+synthesized in code for this game; no third-party license applies.
