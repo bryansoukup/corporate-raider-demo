@@ -178,6 +178,7 @@ body:not(.embed) #cont{display:none}
     <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
     <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
     <div id="vicrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#9db8e8"><b>Victoria's pencil.</b> You took her money, so she marked some of these papers in pencil: <i>Victoria advises: shred</i> / <i>Victoria advises: keep</i>. The pencil never fades, and she is never wrong about paper. Page thirty-nine is in this pile. She marked that one too.</div>
+    <div id="intelrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#e8c9a0"><b>What you know.</b> The hand holding that pencil dines privately with the Chairman of Senate Banking — more than once, never in business hours. She doesn't know you know.</div>
     <button class="btn go" id="start">SHRED LIKE YOUR FREEDOM DEPENDS ON IT</button>
     <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
     <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
@@ -202,8 +203,15 @@ const EMBED=new URLSearchParams(location.search).get('embed')==='1';
    are taker-only stakes: refusers get no marks and no page
    thirty-nine in the deck — that page doesn't matter to them. */
 const VIC=EMBED&&new URLSearchParams(location.search).get('vic')==='1';
+/* HATTIE'S INTEL, REMEMBERED (Bryan, 2026-12-14): the parent
+   passes intel=1 only when a taker also bought Hattie's gallery
+   intel (hattieIntel=victoria-chairman). One beat of recognition
+   beside her pencil — display only: the deck, her marks and the
+   verdict tally are exactly the taker's as built. */
+const INTEL=EMBED&&new URLSearchParams(location.search).get('intel')==='1';
 if(EMBED){document.body.classList.add('embed');const k=document.querySelector('#title .kick');if(k)k.textContent='SKYJET · YOUR OFFICE, 11 P.M.';}
 if(VIC){const vr=document.querySelector('#vicrule');if(vr)vr.style.display='block';}
+if(VIC&&INTEL){const ir=document.querySelector('#intelrule');if(ir)ir.style.display='block';}
 const stage=$('#stage'),docEl=$('#doc'),fx=$('#fx'),ctx=fx.getContext('2d');
 /* ---------- audio ---------- */
 let AC=null,master=null,muted=false,musicTimer=null,step=0,bpm=112;
