@@ -1,0 +1,51 @@
+Music credits for the files in this folder.
+
+RADIO — WALL ST FM 88.1 (stringed-disco.mp3, disco-medusae.mp3,
+fork-and-spoon.mp3, just-nasty.mp3, suave-standpipe.mp3, slow-jam.mp3)
+	"Stringed Disco" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+	"Disco Medusae" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+	"Fork and Spoon" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+	"Just Nasty" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+	"Suave Standpipe" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+	"Slow Jam" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+
+	The station's rotation (Bryan's pick, 2026-12-14). Each file is a
+	loop edit (whole-bar sections with crossfaded seams), loudness-
+	matched to a common mean so the rotation plays even.
+
+HEARING CUE — hearing-dirt-rhodes-bed.mp3
+	"Dirt Rhodes" Kevin MacLeod (incompetech.com)
+	Licensed under Creative Commons: By Attribution 4.0 License
+	http://creativecommons.org/licenses/by/4.0/
+
+	The wired file is a bed edit of the Satin Doll candidate loop
+	(satin-doll-r1a-dirt-rhodes.mp3, 70.2 s): gained down 9.6 dB to
+	RMS ≈ −25 dBFS for the hearing scenes (Bryan's pick, 2026-12-14).
+	Tempo, pitch and the loop seam are unchanged.
+
+DANCE TRACK — sabine-dance-r2b-c-funk.mp3
+	"C-Funk" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+
+	The loop edit (82.1 s, 160 beats at the track's measured
+	117.0 BPM, cut on bar boundaries) is Sabine's dance track
+	(Bryan's pick, 2026-12-14), replacing the synthesized
+	"Boogie." The judging grid's beat constant is derived from
+	this tempo (see src/game/dance.ts).
+
+CLUB TRACK — satin-doll-dark-n-stormy-club.mp3
+	Music: Dark 'n' Stormy by Shane Ivers - https://www.silvermansound.com
+	Licensed under Creative Commons: By Attribution 4.0 License
+	http://creativecommons.org/licenses/by/4.0/
+
+	The wired file is a club edit of the candidate loop
+	(63.2 s, 76 BPM): a circular lowpass (1500 Hz, 2-pole)
+	for the muffle and −6.1 dB of gain for the quiet, per
+	Bryan's pick (2026-12-14) — RMS −20.8 dBFS, the loop
+	seam re-verified after the treatment. It replaces the
+	synthesized Round 5 Take C loop, which stays in this
+	folder as a spare.
+
+The other files in this folder with no section above
+(hearing-r1a-loop.mp3, hearing-r1b-loop.mp3,
+satin-doll-r5c-loop.mp3) are original cues synthesized in
+code for this game; no third-party license applies.
