@@ -10,6 +10,15 @@ HEARING CUE — hearing-dirt-rhodes-bed.mp3
 	RMS ≈ −25 dBFS for the hearing scenes (Bryan's pick, 2026-12-14).
 	Tempo, pitch and the loop seam are unchanged.
 
+DANCE TRACK — sabine-dance-r2b-c-funk.mp3
+	"C-Funk" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+
+	The loop edit (82.1 s, 160 beats at the track's measured
+	117.0 BPM, cut on bar boundaries) is Sabine's dance track
+	(Bryan's pick, 2026-12-14), replacing the synthesized
+	"Boogie." The judging grid's beat constant is derived from
+	this tempo (see src/game/dance.ts).
+
 All other tracks in this folder (hearing-r1a-loop.mp3,
 hearing-r1b-loop.mp3, satin-doll-r5c-loop.mp3) are original cues
 synthesized in code for this game; no third-party license applies.
