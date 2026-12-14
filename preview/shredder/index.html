@@ -77,6 +77,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 #doc .stamp.dirt{color:#c4001e;border-color:#c4001e}
 #doc .stamp.clean{color:#0b7a3a;border-color:#0b7a3a}
 #doc .stamp.smudged{filter:blur(3px);opacity:.45}
+#doc .vicnote{position:absolute;left:14px;bottom:16px;max-width:62%;transform:rotate(-3deg);font-family:"Segoe Script","Bradley Hand","Comic Sans MS",cursive;font-size:clamp(13px,3vw,17px);color:#2e4a7a;border-bottom:2px solid rgba(46,74,122,.55);padding-bottom:1px}
 #doc.flyL{transition:transform .22s ease-in,opacity .22s;opacity:0}
 #doc.flyR{transition:transform .22s ease-in,opacity .22s;opacity:0}
 /* controls */
@@ -176,6 +177,7 @@ body:not(.embed) #cont{display:none}
     <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that could put you in prison.</div></div>
     <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
     <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
+    <div id="vicrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#9db8e8"><b>Victoria's pencil.</b> You took her money, so she marked some of these papers in pencil: <i>Victoria advises: shred</i> / <i>Victoria advises: keep</i>. The pencil never fades, and she is never wrong about paper. Page thirty-nine is in this pile. She marked that one too.</div>
     <button class="btn go" id="start">SHRED LIKE YOUR FREEDOM DEPENDS ON IT</button>
     <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
     <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
@@ -195,7 +197,13 @@ body:not(.embed) #cont{display:none}
 (()=>{
 const $=s=>document.querySelector(s);
 const EMBED=new URLSearchParams(location.search).get('embed')==='1';
+/* VICTORIA'S PENCIL (Bryan, 2026-12-13): the parent passes vic=1
+   ONLY when the run took Victoria's $50K (gresham=ally). Her marks
+   are taker-only stakes: refusers get no marks and no page
+   thirty-nine in the deck — that page doesn't matter to them. */
+const VIC=EMBED&&new URLSearchParams(location.search).get('vic')==='1';
 if(EMBED){document.body.classList.add('embed');const k=document.querySelector('#title .kick');if(k)k.textContent='SKYJET · YOUR OFFICE, 11 P.M.';}
+if(VIC){const vr=document.querySelector('#vicrule');if(vr)vr.style.display='block';}
 const stage=$('#stage'),docEl=$('#doc'),fx=$('#fx'),ctx=fx.getContext('2d');
 /* ---------- audio ---------- */
 let AC=null,master=null,muted=false,musicTimer=null,step=0,bpm=112;
@@ -362,6 +370,13 @@ let state='title',T0=0,lastNow=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lo
 /* follow-up #17 (2026-12-09): the receipts — the decisive mistakes,
    by title, for the hearing downstream — and the curveball state. */
 let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startledUntil=0;
+/* Victoria's pencil, tallied for the verdict paper: how many
+   marked papers she offered, how many the player followed, how
+   many he ignored. Her marks are always right (shred advice only
+   on dirt, keep advice only on clean), so following them pays the
+   normal correct score and ignoring them pays the normal price —
+   the value is that her pencil never fades when the stamps do. */
+let vicOffered=0,vicFollowed=0,vicIgnored=0;
 /* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew"): the crew is
    a real interruption now, not a 0.9 s startle — crewAt is the
@@ -377,12 +392,20 @@ let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startle
    sequential, never stacked. */
 let crewUntil=0,crewAt=0,crewToken=0;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});deck=shuffle(d.concat(c))}
+function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});
+ /* Taker-only: page thirty-nine — the paper Victoria named on the
+    11:40 call ("feed the shredder that one first") — takes one
+    dirt slot, and her pencil marks every third paper, keep advice
+    on clean paper, shred advice on dirt. Refusers' decks never
+    see either. */
+ if(VIC){d[0]={t:'Gresham Loan, Page 39',b:'Your name, in a very large font, next to a very small clause.',dirt:true,page39:true}}
+ deck=shuffle(d.concat(c));
+ if(VIC){deck.forEach((doc,i)=>{if(i%3===1)doc.vic=doc.dirt?'shred':'keep'});const p39=deck.find(x=>x.page39);if(p39)p39.vic='shred'}}
 function nextDoc(){if(state!=='play')return;let d;
  if(golfForced){d={t:CLEAN[0][0],b:'Morty said KEEP IT. Morty is sweating.',dirt:false};golfForced=false}
  else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
  else{d=deck[n%deck.length];n++}
- cur=d;dealt++;
+ cur=d;dealt++;if(d.vic)vicOffered++;
  /* LABELS FADE (follow-up #17): the first four papers are the
     tutorial — stamped, legible. Then the stamps smudge, then
     they stop: the back of the deck is read, not stamped. A
@@ -396,7 +419,7 @@ function nextDoc(){if(state!=='play')return;let d;
  }
  const stampOn=stampMode!=='none';const id=('00'+(Math.random()*999|0)).slice(-3);
  docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
- docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${d.vic?`<div class="vicnote">Victoria advises: ${d.vic}</div>`:''}${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
  requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
  play('slide',0.5)}
 function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
@@ -455,13 +478,13 @@ function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.no
  if(shred){feedDoc(()=>resolveDoc(d,true))}
  else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
 function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.dirt;
- if(correct){combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
-  if(shred){shredded++;addStrips();if(live){burst(true);pop(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0],'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
+ if(correct){if(d.vic)vicFollowed++;combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
+  if(shred){shredded++;addStrips();if(live){burst(true);pop(d.vic?(d.page39?'PAGE 39 IS DUST — SHE CALLED IT':'VICTORIA CALLED IT'):(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0]),'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(d.vic?'VICTORIA CALLED IT':QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
   if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
   if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.05))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
- }else{combo=0;play('wrong',0.8);if(live){shake();flash()}
-  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
-  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE','#ff3b3b');score=Math.max(0,score-200)}}
+ }else{if(d.vic)vicIgnored++;combo=0;play('wrong',0.8);if(live){shake();flash()}
+  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(d.vic?'YOU IGNORED VICTORIA':(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED'),'#ff3b3b')}score=Math.max(0,score-150)}
+  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(d.vic?'YOU IGNORED VICTORIA':(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE'),'#ff3b3b');score=Math.max(0,score-200)}}
  hud();setTimeout(nextDoc,200)}
 function flash(){const v=$('#vig');v.style.boxShadow='inset 0 0 120px 40px rgba(255,0,60,.7)';setTimeout(()=>v.style.boxShadow='',220)}
 function startJam(){jamNeed=7;jamHit=0;$('#jam').style.display='flex';$('#jamfill').style.width='0';play('clank',0.9);shake();sparks()}
@@ -546,7 +569,7 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
- score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;vicOffered=0;vicFollowed=0;vicIgnored=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;crewUntil=0;crewToken++;$('#jam').style.display='none';$('#crew').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
@@ -557,15 +580,16 @@ function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOL
 function showPaper(){document.body.classList.add('menu');const g=grade();const acc=Math.round(100*(shredded+alibis)/Math.max(1,shredded+alibis+evidence+lost));
  $('#paper').innerHTML=`<div class="mast">The Daily Ticker</div><div class="date">NEW YORK · FRIDAY, MAY 23, 1980 · LATE EDITION · 25¢</div><div class="head">${g.h}</div><div class="deck">${g.d}${lost?` ${lost} alibi${lost>1?'s were':' was'} "accidentally" shredded.`:''}</div>
  <div class="stats"><div class="stat"><b>${score.toLocaleString()}</b>score</div><div class="stat"><b>${shredded}</b>shredded</div><div class="stat"><b>${evidence}</b>evidence</div><div class="stat"><b>${alibis}</b>alibis kept</div><div class="stat"><b>x${1+Math.floor(best/4)}</b>best combo</div><div class="stat"><b>${acc}%</b>accuracy</div></div>
+ ${VIC?`<div class="payoff">✏️ <b>VICTORIA'S PENCIL:</b> she marked ${vicOffered} paper${vicOffered===1?'':'s'} · you followed her on ${vicFollowed} · ignored ${vicIgnored}. Every mark was right.${vicIgnored?' Ignoring her cost exactly what ignoring her costs.':''}</div>`:''}
  <div class="payoff"><b>VERDICT: ${g.tier}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · ${g.cash}</div>`;
  try{localStorage.setItem('goingHostile.shredder',JSON.stringify({score,evidence,alibis,lost,tier:g.tier,heat:g.heat,at:Date.now()}))}catch(e){}
- window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice()};
- if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice()},'*')}catch(e){}}
+ window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice(),vicOffered,vicFollowed,vicIgnored};
+ if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice(),vicOffered,vicFollowed,vicIgnored},'*')}catch(e){}}
  $('#end').style.display='flex'}
 $('#start').onclick=start;
-$('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score,keptDirt:r.keptDirt||[],shreddedKeepers:r.shreddedKeepers||[]},'*')}catch(e){}};$('#again').onclick=start;
+$('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score,keptDirt:r.keptDirt||[],shreddedKeepers:r.shreddedKeepers||[],vicOffered:r.vicOffered||0,vicFollowed:r.vicFollowed||0,vicIgnored:r.vicIgnored||0},'*')}catch(e){}};$('#again').onclick=start;
 $('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${r.tier} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://appealinglabs.itch.io/going-hostile`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
-window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},get crew(){return performance.now()<crewUntil},get crewDone(){return crewDone},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt}};
+window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},get crew(){return performance.now()<crewUntil},get crewDone(){return crewDone},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt},get vic(){return VIC?{offered:vicOffered,followed:vicFollowed,ignored:vicIgnored}:null}};
 /* wishlist */
 const SRC=location.hostname.includes('itch')?'itch':location.hostname.includes('github.io')?'preview':'other';
 if(SRC==='itch')document.querySelectorAll('.backlink').forEach(a=>a.style.display='none');
