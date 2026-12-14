@@ -1,1 +1,0 @@
-import{u as e}from"./play-D2jfcO8B.js";export{e as primeVoices};
