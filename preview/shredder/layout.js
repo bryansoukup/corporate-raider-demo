@@ -1,29 +1,36 @@
 /* THE SHREDDER — pure stage geometry (2026-11-29, Jeeves's render-bug
    plan, Bryan: "the shredder graphic malfunctions. Paper goes over
-   it."). Every box the page stages by — the painted cabinet (the
-   machine), its slot and bin, the document's resting place and the
-   feed scale — is computed here, in page coordinates, from the same
-   cover-fit transform layoutMachine applies to the backdrop painting.
-   The page (index.html) consumes window.GHLayout; the vitest suite
-   requires the same module and pins the geometry at real viewport
-   sizes, so the staging can never drift back over the cabinet.
+   it."). Every box the page stages by — the machine cabinet, its slot
+   and bin, the document's resting place and the feed scale — is
+   computed here, in page coordinates, from the same cover-fit
+   transform layoutMachine applies to the backdrop painting. The page
+   (index.html) consumes window.GHLayout; the vitest suite requires
+   the same module and pins the geometry at real viewport sizes, so
+   the staging can never drift back over the cabinet.
 
-   Paintings: wide 1280x720, cabinet [73,342]-[351,690];
-   tall 720x1280, cabinet [63,618]-[377,1088] (px, measured).
-   #bg is cover-fit into a box 40px larger than the viewport on every
-   side (inset:-20px in the page CSS). Slot/bin are fractions of the
-   cabinet box, matching the .machine CSS exactly (the slot lives in
-   .head, whose height is 12% of the cabinet wide / 15.3% tall). */
-const CABW = { w: 1280, h: 720, x0: 73, y0: 342, x1: 351, y1: 690 };
-const CABT = { w: 720, h: 1280, x0: 63, y0: 618, x1: 377, y1: 1088 };
-const HEAD_H = { wide: 0.12, tall: 0.153 };
+   Paintings (2026-12-15 — Bryan: "we're in a basement office. why
+   can i see the skyline in a different art style"): bg-wide/bg-tall
+   are now his picked basement records-room painting (wide is the
+   full 3:2 frame at 1280x853; tall is a 720x1280 portrait crop).
+   The room has no shredder in it, so the machine is a painted
+   cabinet sprite (art/cabinet.webp, same impasto style) that the
+   .machine element carries as its background, parked by this
+   geometry in the room's left foreground. Cabinet boxes are where
+   the sprite stands in each painting (px); slot/bin are fractions
+   of the cabinet box, measured off the sprite (the slot lives in
+   .head, whose height is 20% of the cabinet). #bg is cover-fit into
+   a box 40px larger than the viewport on every side (inset:-20px in
+   the page CSS). */
+const CABW = { w: 1280, h: 853, x0: 40, y0: 438, x1: 420, y1: 838 };
+const CABT = { w: 720, h: 1280, x0: 30, y0: 893, x1: 360, y1: 1240 };
+const HEAD_H = { wide: 0.20, tall: 0.20 };
 const SLOT_F = {
-  wide: { x: 0.235, w: 0.654, y: 0.344 * HEAD_H.wide, h: 0.656 * HEAD_H.wide },
-  tall: { x: 0.174, w: 0.618, y: 0.393 * HEAD_H.tall, h: 0.607 * HEAD_H.tall },
+  wide: { x: 0.15, w: 0.51, y: 0.33 * HEAD_H.wide, h: 0.51 * HEAD_H.wide },
+  tall: { x: 0.15, w: 0.51, y: 0.33 * HEAD_H.tall, h: 0.51 * HEAD_H.tall },
 };
 const BIN_F = {
-  wide: { x: 0.355, w: 0.581, y: 0.271, h: 0.634 },
-  tall: { x: 0.137, w: 0.755, y: 0.286, h: 0.578 },
+  wide: { x: 0.165, w: 0.48, y: 0.37, h: 0.40 },
+  tall: { x: 0.165, w: 0.48, y: 0.37, h: 0.40 },
 };
 const DOC_ASPECT = 3.6 / 3; // #doc aspect-ratio: 3/3.6 → h = w * 1.2
 const MARGIN = 12; // the document never comes within 12px of the cabinet

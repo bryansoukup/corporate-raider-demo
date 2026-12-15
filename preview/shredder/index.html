@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM Plex Mono",monospace;overflow:hidden;touch-action:none}
 #stage{position:fixed;inset:0;overflow:hidden}
-#bg{position:absolute;inset:-20px;background:url(art/bg-wide.jpg) center/cover no-repeat;filter:saturate(1.15)}
+#bg{position:absolute;inset:-20px;background:url(art/bg-wide.jpg) center/cover no-repeat}
 @media (max-aspect-ratio:1/1){#bg{background-image:url(art/bg-tall.jpg)}}
 #shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(11,6,24,.25),rgba(11,6,24,.85))}
 #vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,0,60,0);transition:box-shadow .2s}
@@ -40,25 +40,29 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 .zone.hot{border-color:currentColor;background:rgba(255,255,255,.07);transform:scale(1.05)}
 #zkeep.hot{color:var(--green)}#zshred.hot{color:var(--pink)}
 .zone svg{width:70%;max-width:110px;filter:drop-shadow(0 0 10px rgba(0,0,0,.6))}
-/* the machine: the painted cabinet in the backdrop IS the shredder
-   (Bryan/Jeeves, 2026-11-29 — the old CSS appliance read as a toaster
-   next to it). This element is its invisible working overlay: JS
-   (layoutMachine) parks it exactly over the painted cabinet at any
-   size, so the slot the document feeds into and the bin the strips
-   pile into are the painting's own. Nothing here renders — there is
-   only ONE shredder on screen, and it's painted. Sub-boxes are
-   fractions of the cabinet box, measured off the paintings:
-   wide — slot x 23.5% w 65.4%, bin x 35.5% w 58.1% top 27.1% h 63.4%;
-   tall — slot x 17.4% w 61.8%, bin x 13.7% w 75.5% top 28.6% h 57.8%. */
-.machine{position:absolute;left:0;top:0;width:200px;height:200px;pointer-events:none}
-.machine .head{position:absolute;left:0;right:0;top:0;margin:0;height:12.0%;background:transparent;overflow:hidden}
-.machine .slot{position:absolute;left:23.5%;width:65.4%;top:34.4%;height:65.6%;background:transparent;z-index:1}
+/* the machine: a painted cabinet, never a CSS appliance (Bryan/
+   Jeeves, 2026-11-29 — the old CSS appliance read as a toaster).
+   Until 2026-12-15 the cabinet was painted INTO the backdrop; that
+   backdrop was a penthouse skyline in a clashing style and Bryan
+   killed it ("we're in a basement office. why can i see the
+   skyline"). The room is now his picked basement records-room
+   painting, which has no shredder in it, so the cabinet is a
+   painted sprite in the room's own style (art/cabinet.webp) carried
+   as this element's background. JS (layoutMachine) parks the element
+   in the room's left foreground at any size, so the slot the
+   document feeds into and the bin the strips pile into are the
+   sprite's own. There is only ONE shredder on screen, and it's
+   painted. Sub-boxes are fractions of the cabinet box, measured off
+   the sprite: slot x 15% w 51%, bin x 16.5% w 48% top 37% h 40%. */
+.machine{position:absolute;left:0;top:0;width:200px;height:200px;pointer-events:none;background:url(art/cabinet.webp) center/100% 100% no-repeat}
+.machine .head{position:absolute;left:0;right:0;top:0;margin:0;height:20.0%;background:transparent;overflow:hidden}
+.machine .slot{position:absolute;left:15%;width:51%;top:33%;height:51%;background:transparent;z-index:1}
 .machine .vents,.machine .lamp{display:none}
-.machine .bin{position:absolute;left:35.5%;width:58.1%;top:27.1%;height:63.4%;background:transparent;overflow:hidden}
+.machine .bin{position:absolute;left:16.5%;width:48%;top:37%;height:40%;background:transparent;overflow:hidden}
 @media (max-aspect-ratio:1/1){
-.machine .head{height:15.3%}
-.machine .slot{left:17.4%;width:61.8%;top:39.3%;height:60.7%}
-.machine .bin{left:13.7%;width:75.5%;top:28.6%;height:57.8%}
+.machine .head{height:20.0%}
+.machine .slot{left:15%;width:51%;top:33%;height:51%}
+.machine .bin{left:16.5%;width:48%;top:37%;height:40%}
 /* the SHRED label stays fully inside the frame in 9:16 (it clipped at
    the left edge) and centred over the cabinet, never behind the doc */
 #zshred{left:3vw}
@@ -357,12 +361,13 @@ const CALLS=[
  {say:"Whatever you do, <b>KEEP the golf scorecard</b>. That's our whole defense!",eff:'golf'}];
 /* ---------- the painted cabinet is the machine ----------
    All stage geometry lives in layout.js (GHLayout.computeLayout):
-   the same cover-fit transform parks the invisible .machine overlay
-   on the painted cabinet, and layoutDoc parks the resting document
-   where it can never intersect the cabinet (Bryan: at tall sizes
-   the centred doc sat ~235px over the painted cabinet before a
-   single shred). The overlay is positioned relative to its
-   zone; the document is positioned on the stage directly. */
+   the same cover-fit transform parks the .machine element — which
+   carries the painted cabinet sprite as its background — in the
+   basement painting's left foreground, and layoutDoc parks the
+   resting document where it can never intersect the cabinet (Bryan:
+   at tall sizes the centred doc sat ~235px over the cabinet before
+   a single shred). The machine is positioned relative to its zone;
+   the document is positioned on the stage directly. */
 function layoutMachine(){const m=$('#machine'),z=$('#zshred');if(!m||!z)return;
  const L=GHLayout.computeLayout(innerWidth,innerHeight),zr=z.getBoundingClientRect();
  m.style.left=(L.machine.x-zr.left-z.clientLeft)+'px';m.style.top=(L.machine.y-zr.top-z.clientTop)+'px';
