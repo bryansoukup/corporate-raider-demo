@@ -390,6 +390,11 @@ let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startle
    normal correct score and ignoring them pays the normal price —
    the value is that her pencil never fades when the stamps do. */
 let vicOffered=0,vicFollowed=0,vicIgnored=0;
+/* Her mark for the paper on the belt RIGHT NOW — presentation
+   level, set in nextDoc: 'shred' / 'keep' / null. vicEligible
+   counts the stamp-illegible deck papers dealt this run; her
+   pencil keeps its one-in-three pace across that set. */
+let curVic=null,vicEligible=0;
 /* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew"): the crew is
    a real interruption now, not a 0.9 s startle — crewAt is the
@@ -408,17 +413,18 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;
 function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});
  /* Taker-only: page thirty-nine — the paper Victoria named on the
     11:40 call ("feed the shredder that one first") — takes one
-    dirt slot, and her pencil marks every third paper, keep advice
-    on clean paper, shred advice on dirt. Refusers' decks never
-    see either. */
+    dirt slot. Her pencil marks are NOT dealt here: whether a
+    stamp is legible is rolled per presentation in nextDoc, and
+    her mark only earns its place beside a stamp the player
+    can't read — so the marking happens there, at deal time
+    (see curVic). Refusers' decks never see either. */
  if(VIC){d[0]={t:'Gresham Loan, Page 39',b:'Your name, in a very large font, next to a very small clause.',dirt:true,page39:true}}
- deck=shuffle(d.concat(c));
- if(VIC){deck.forEach((doc,i)=>{if(i%3===1)doc.vic=doc.dirt?'shred':'keep'});const p39=deck.find(x=>x.page39);if(p39)p39.vic='shred'}}
-function nextDoc(){if(state!=='play')return;let d;
+ deck=shuffle(d.concat(c))}
+function nextDoc(){if(state!=='play')return;let d,fromDeck=false;
  if(golfForced){d={t:CLEAN[0][0],b:'Morty said KEEP IT. Morty is sweating.',dirt:false};golfForced=false}
  else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
- else{d=deck[n%deck.length];n++}
- cur=d;dealt++;if(d.vic)vicOffered++;
+ else{d=deck[n%deck.length];n++;fromDeck=true}
+ cur=d;dealt++;
  /* LABELS FADE (follow-up #17): the first four papers are the
     tutorial — stamped, legible. Then the stamps smudge, then
     they stop: the back of the deck is read, not stamped. A
@@ -430,9 +436,18 @@ function nextDoc(){if(state!=='play')return;let d;
    else if(dealt<=9)stampMode=Math.random()<0.6?'full':(Math.random()<0.5?'smudged':'none');
    else stampMode=Math.random()<0.25?'full':(Math.random()<0.35?'smudged':'none');
  }
+ /* VICTORIA'S PENCIL, DEALT (Bryan, 2026-12-18): her mark used
+    to ride the deck — set at build time, so it sat beside fully
+    legible stamps and told the player nothing he couldn't read
+    himself. Now it lands at deal time, only where it earns its
+    place: page thirty-nine on every deal, and every third deck
+    paper whose stamp came up smudged or gone. Never beside a
+    legible 'full' stamp; never on the off-deck papers (the
+    ledger, Morty's golf card) — they were never marked. */
+ curVic=null; if(VIC){ if(d.page39)curVic='shred'; else if(fromDeck&&stampMode!=='full'){vicEligible++; if(vicEligible%3===1)curVic=d.dirt?'shred':'keep'} } if(curVic)vicOffered++;
  const stampOn=stampMode!=='none';const id=('00'+(Math.random()*999|0)).slice(-3);
  docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
- docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${d.vic?`<div class="vicnote">Victoria advises: ${d.vic}</div>`:''}${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${curVic?`<div class="vicnote">Victoria advises: ${curVic}</div>`:''}${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
  requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
  play('slide',0.5)}
 function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
@@ -491,13 +506,13 @@ function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.no
  if(shred){feedDoc(()=>resolveDoc(d,true))}
  else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
 function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.dirt;
- if(correct){if(d.vic)vicFollowed++;combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
-  if(shred){shredded++;addStrips();if(live){burst(true);pop(d.vic?(d.page39?'PAGE 39 IS DUST — SHE CALLED IT':'VICTORIA CALLED IT'):(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0]),'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(d.vic?'VICTORIA CALLED IT':QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
+ if(correct){if(curVic)vicFollowed++;combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
+  if(shred){shredded++;addStrips();if(live){burst(true);pop(curVic?(d.page39?'PAGE 39 IS DUST — SHE CALLED IT':'VICTORIA CALLED IT'):(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0]),'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(curVic?'VICTORIA CALLED IT':QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
   if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
   if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.05))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
- }else{if(d.vic)vicIgnored++;combo=0;play('wrong',0.8);if(live){shake();flash()}
-  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(d.vic?'YOU IGNORED VICTORIA':(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED'),'#ff3b3b')}score=Math.max(0,score-150)}
-  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(d.vic?'YOU IGNORED VICTORIA':(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE'),'#ff3b3b');score=Math.max(0,score-200)}}
+ }else{if(curVic)vicIgnored++;combo=0;play('wrong',0.8);if(live){shake();flash()}
+  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(curVic?'YOU IGNORED VICTORIA':(d.t.includes('Mom')?'YOU SHREDDED MOM?!':'ALIBI DESTROYED'),'#ff3b3b')}score=Math.max(0,score-150)}
+  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(curVic?'YOU IGNORED VICTORIA':(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE'),'#ff3b3b');score=Math.max(0,score-200)}}
  hud();setTimeout(nextDoc,200)}
 function flash(){const v=$('#vig');v.style.boxShadow='inset 0 0 120px 40px rgba(255,0,60,.7)';setTimeout(()=>v.style.boxShadow='',220)}
 function startJam(){jamNeed=7;jamHit=0;$('#jam').style.display='flex';$('#jamfill').style.width='0';play('clank',0.9);shake();sparks()}
@@ -582,7 +597,7 @@ addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&
 let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
 function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
  const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
- score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;vicOffered=0;vicFollowed=0;vicIgnored=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;vicOffered=0;vicFollowed=0;vicIgnored=0;curVic=null;vicEligible=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
  buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
 function endGame(){state='end';cur=null;jamNeed=0;crewUntil=0;crewToken++;$('#jam').style.display='none';$('#crew').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
  setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
