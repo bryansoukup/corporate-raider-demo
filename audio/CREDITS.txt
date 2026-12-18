@@ -45,6 +45,29 @@ CLUB TRACK — satin-doll-dark-n-stormy-club.mp3
 	synthesized Round 5 Take C loop, which stays in this
 	folder as a spare.
 
+POCATUMPA BED — pocatumpa-bama-country-bed.mp3
+	"Bama Country" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+
+	Pocatumpa's own music (Bryan's pick, 2026-12-17, from
+	four license-clean country candidates staged for his
+	ear): the prepared bed plays under every Chapter 4
+	scene in the town — the marsh at first light, the walk
+	back, the counter, the municipal hearing room — at 0.3
+	in the player, per Bryan's note on the pick ("a little
+	quieter. Background music."). A scene exclusive: it
+	never enters the WALL ST FM rotation.
+
+ELECTION NIGHT STING — election-newssting.mp3
+	"NewsSting" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+
+	Election Night's own music (Bryan's pick, 2026-12-17,
+	take B of four license-clean newscast candidates staged
+	for his ear): a 19.7-second bulletin sting, played once
+	as the bulletin intro when the election-night sequence
+	opens in the War Room — never looped, never a bed. A
+	scene exclusive: it never enters the WALL ST FM
+	rotation.
+
 The other files in this folder with no section above
 (hearing-r1a-loop.mp3, hearing-r1b-loop.mp3,
 satin-doll-r5c-loop.mp3) are original cues synthesized in
