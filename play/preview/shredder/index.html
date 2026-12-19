@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The Shredder · Going Hostile (side-game preview)</title>
+<meta name="description" content="One of many side games in Going Hostile, a 1980s Wall Street tycoon satire: the feds are in the elevator. Shred the dirt, keep the alibis. 60 seconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=IBM+Plex+Mono:wght@500;700&family=Playfair+Display:ital,wght@1,900&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff3fa4;--cyan:#2ee6ff;--gold:#ffc94a;--red:#ff3b3b;--green:#3dff8a;--ink:#0b0618}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM Plex Mono",monospace;overflow:hidden;touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden}
+#bg{position:absolute;inset:-20px;background:url(art/bg-wide.jpg) center/cover no-repeat}
+@media (max-aspect-ratio:1/1){#bg{background-image:url(art/bg-tall.jpg)}}
+#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(11,6,24,.25),rgba(11,6,24,.85))}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,0,60,0);transition:box-shadow .2s}
+#fx{position:absolute;inset:0;pointer-events:none}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(5px,4px)}}
+/* HUD */
+#hud{position:absolute;top:max(env(safe-area-inset-top),10px);left:0;right:0;display:flex;justify-content:center;gap:10px;pointer-events:none;padding:0 10px}
+.panel{background:rgba(11,6,24,.78);border:2px solid rgba(255,201,74,.55);border-radius:12px;padding:6px 12px;box-shadow:0 0 18px rgba(255,63,164,.35)}
+#elev{display:flex;align-items:center;gap:10px}
+#elev .lbl{font-size:10px;letter-spacing:.2em;color:var(--gold)}
+#floor{font-family:Bungee,sans-serif;font-size:30px;color:#ffb347;text-shadow:0 0 12px #ff7b00;min-width:56px;text-align:center}
+#floorbar{width:120px;height:8px;border-radius:4px;background:#2a1640;overflow:hidden}
+#floorfill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red))}
+#score .v{font-family:Bungee;font-size:22px;color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
+#score .lbl,#evid .lbl{font-size:10px;letter-spacing:.2em;color:#cbb}
+#evid .v{font-family:Bungee;font-size:22px;color:var(--red)}
+/* zones */
+.zone{position:absolute;top:22%;bottom:16%;width:min(22vw,180px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:18px;border:3px dashed rgba(255,255,255,.18);transition:all .15s;pointer-events:none}
+#zkeep{right:2vw}#zshred{left:2vw}
+.zone .t{font-family:Bungee;font-size:clamp(14px,2.4vw,26px)}
+#zkeep .t{color:var(--green);text-shadow:0 0 12px var(--green)}
+#zshred .t{color:var(--pink);text-shadow:0 0 12px var(--pink)}
+.zone .s{font-size:11px;color:#ddd;text-align:center;padding:0 6px}
+.zone.hot{border-color:currentColor;background:rgba(255,255,255,.07);transform:scale(1.05)}
+#zkeep.hot{color:var(--green)}#zshred.hot{color:var(--pink)}
+.zone svg{width:70%;max-width:110px;filter:drop-shadow(0 0 10px rgba(0,0,0,.6))}
+/* the machine: a painted cabinet, never a CSS appliance (Bryan/
+   Jeeves, 2026-11-29 — the old CSS appliance read as a toaster).
+   Until 2026-12-15 the cabinet was painted INTO the backdrop; that
+   backdrop was a penthouse skyline in a clashing style and Bryan
+   killed it ("we're in a basement office. why can i see the
+   skyline"). The room is now his picked basement records-room
+   painting, which has no shredder in it, so the cabinet is a
+   painted sprite in the room's own style (art/cabinet.webp) carried
+   as this element's background. JS (layoutMachine) parks the element
+   in the room's left foreground at any size, so the slot the
+   document feeds into and the bin the strips pile into are the
+   sprite's own. There is only ONE shredder on screen, and it's
+   painted. Sub-boxes are fractions of the cabinet box, measured off
+   the sprite: slot x 15% w 51%, bin x 16.5% w 48% top 37% h 40%. */
+.machine{position:absolute;left:0;top:0;width:200px;height:200px;pointer-events:none;background:url(art/cabinet.webp) center/100% 100% no-repeat}
+.machine .head{position:absolute;left:0;right:0;top:0;margin:0;height:20.0%;background:transparent;overflow:hidden}
+.machine .slot{position:absolute;left:15%;width:51%;top:33%;height:51%;background:transparent;z-index:1}
+.machine .vents,.machine .lamp{display:none}
+.machine .bin{position:absolute;left:16.5%;width:48%;top:37%;height:40%;background:transparent;overflow:hidden}
+@media (max-aspect-ratio:1/1){
+.machine .head{height:20.0%}
+.machine .slot{left:15%;width:51%;top:33%;height:51%}
+.machine .bin{left:16.5%;width:48%;top:37%;height:40%}
+/* the SHRED label stays fully inside the frame in 9:16 (it clipped at
+   the left edge) and centred over the cabinet, never behind the doc */
+#zshred{left:3vw}
+.zone .t{text-align:center}
+}
+#pile{position:absolute;inset:0}
+.strip{position:absolute;width:4px;border-radius:2px;background:#f4ead2;box-shadow:0 0 2px rgba(0,0,0,.4)}
+#fx{z-index:3}
+/* doc */
+#doc{position:absolute;left:50%;top:52%;width:min(62vw,300px);aspect-ratio:3/3.6;margin-left:calc(min(62vw,300px)/-2);transform:translateY(-50%);background:#f4ead2;color:#2a1a10;border-radius:6px;padding:16px 16px 12px;box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 2px #d8c49a inset;font-family:"Special Elite",monospace;cursor:grab;touch-action:none;will-change:transform}
+#doc.gold{background:linear-gradient(135deg,#fff3c4,#f2c94c);box-shadow:0 0 40px rgba(255,201,74,.9),0 18px 40px rgba(0,0,0,.6)}
+#doc .hdr{gap:8px;font-size:11px;letter-spacing:.15em;border-bottom:1px dashed #9b8660;padding-bottom:6px;display:flex;justify-content:space-between}
+#doc .title{font-size:clamp(18px,4.4vw,26px);line-height:1.15;margin-top:12px;font-weight:bold}
+#doc .body{font-size:12px;margin-top:10px;color:#5a4630;line-height:1.4}
+#doc .stamp{position:absolute;right:12px;bottom:18px;transform:rotate(-14deg);font-family:Bungee;font-size:clamp(14px,3.6vw,20px);padding:4px 8px;border:3px solid;border-radius:6px;opacity:.85}
+#doc .stamp.dirt{color:#c4001e;border-color:#c4001e}
+#doc .stamp.clean{color:#0b7a3a;border-color:#0b7a3a}
+#doc .stamp.smudged{filter:blur(3px);opacity:.45}
+#doc .vicnote{position:absolute;left:14px;bottom:16px;max-width:62%;transform:rotate(-3deg);font-family:"Segoe Script","Bradley Hand","Comic Sans MS",cursive;font-size:clamp(13px,3vw,17px);color:#2e4a7a;border-bottom:2px solid rgba(46,74,122,.55);padding-bottom:1px}
+#doc.flyL{transition:transform .22s ease-in,opacity .22s;opacity:0}
+#doc.flyR{transition:transform .22s ease-in,opacity .22s;opacity:0}
+/* controls */
+#ctrl{position:absolute;bottom:max(env(safe-area-inset-bottom),12px);left:0;right:0;display:flex;justify-content:center;gap:12px;padding:0 12px}
+.btn{font-family:Bungee;font-size:18px;border:none;border-radius:14px;padding:14px 22px;cursor:pointer;color:#120818;min-width:140px}
+.bk{background:linear-gradient(180deg,#7dffb6,#2fd679);box-shadow:0 5px 0 #13824a}
+.bs{background:linear-gradient(180deg,#ff8ccc,#ff3fa4);box-shadow:0 5px 0 #a3105e}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hint{font-size:10px;opacity:.7;display:block;font-family:"IBM Plex Mono"}
+/* pops */
+.pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-family:Bungee;font-size:clamp(22px,5vw,44px);white-space:nowrap;pointer-events:none;animation:pop .8s ease-out forwards;text-shadow:0 0 16px currentColor,0 3px 0 #000}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-120%) scale(1)}}
+/* jam */
+#jam{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(40,0,10,.55);z-index:5}
+#jam .big{font-family:Bungee;font-size:clamp(34px,8vw,72px);color:var(--red);text-shadow:0 0 22px var(--red);animation:blink .3s infinite alternate}
+#jam .sub{font-size:14px;margin-top:6px}
+#jambar{width:min(60vw,320px);height:16px;border:2px solid #fff;border-radius:8px;margin-top:14px;overflow:hidden}
+#jamfill{height:100%;width:0;background:var(--gold)}
+@keyframes blink{to{opacity:.55}}
+/* cleaning crew — witnesses in the room: a banner, not a wall;
+   it never takes pointer input, it just makes feeding pointless */
+#crew{position:absolute;left:50%;top:12%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(24,20,8,.94);border:2px solid var(--gold);border-radius:14px;padding:8px 14px;z-index:6;box-shadow:0 0 26px rgba(255,201,74,.45);font-family:Bungee;font-size:clamp(13px,2.6vw,19px);color:var(--gold);white-space:nowrap;animation:slidein .25s ease-out}
+#crew .sub{font-family:"IBM Plex Mono";font-size:11px;color:#fff;white-space:nowrap}
+/* call */
+#call{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(92vw,520px);display:none;gap:12px;align-items:center;background:rgba(11,6,24,.94);border:2px solid var(--cyan);border-radius:16px;padding:10px;z-index:6;box-shadow:0 0 30px rgba(46,230,255,.5);animation:slidein .25s ease-out}
+@keyframes slidein{from{transform:translate(-50%,-30px);opacity:0}}
+#call img{width:74px;height:74px;border-radius:12px;object-fit:cover;border:2px solid var(--pink)}
+#call .who{font-size:10px;letter-spacing:.2em;color:var(--cyan)}
+#call .say{font-size:14px;line-height:1.35;margin-top:4px}
+/* screens */
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.card{max-width:640px;width:100%;text-align:center;background:rgba(11,6,24,.86);border:2px solid rgba(255,201,74,.6);border-radius:20px;padding:26px 22px;box-shadow:0 0 50px rgba(255,63,164,.35)}
+.kick{font-size:11px;letter-spacing:.4em;color:var(--cyan)}
+h1{font-family:"Playfair Display";font-style:italic;font-size:clamp(44px,10vw,84px);margin:8px 0 2px;color:var(--gold);text-shadow:0 0 24px rgba(255,201,74,.6),0 4px 0 #6a2a00;line-height:.95}
+.tag{font-family:Bungee;color:var(--pink);font-size:clamp(14px,3vw,20px);text-shadow:0 0 12px var(--pink)}
+.rules{display:flex;gap:10px;justify-content:center;margin:18px 0 6px;flex-wrap:wrap}
+.rule{flex:1;min-width:150px;border-radius:12px;padding:10px;font-size:13px;line-height:1.35}
+.rule b{font-family:Bungee;font-size:16px;display:block}
+.rk{background:rgba(61,255,138,.12);border:1px solid var(--green)}.rk b{color:var(--green)}
+.rs{background:rgba(255,63,164,.12);border:1px solid var(--pink)}.rs b{color:var(--pink)}
+.go{margin-top:16px;background:linear-gradient(180deg,#ffe08a,#ffb300);box-shadow:0 6px 0 #9a5a00;font-size:22px;padding:16px 34px}
+.small{font-size:11px;opacity:.65;margin-top:12px;line-height:1.5}
+.small a{color:var(--cyan)}
+#feds{position:absolute;inset:0;background:url(art/feds.jpg) center/cover;display:none;z-index:9}
+#feds.on{display:block;animation:zoomin .6s ease-out}
+@keyframes zoomin{from{transform:scale(1.25);filter:brightness(3)}}
+/* tabloid */
+.paper{background:#efe6cf;color:#1b1209;border-radius:6px;padding:16px 18px;text-align:left;font-family:"Special Elite";box-shadow:0 20px 50px rgba(0,0,0,.7);transform:rotate(-1.5deg);max-width:560px;width:100%;animation:spin .7s ease-out}
+@keyframes spin{from{transform:rotate(-200deg) scale(.1);opacity:0}}
+.mast{font-family:"Playfair Display";font-style:italic;font-size:30px;text-align:center;border-bottom:3px double #1b1209;letter-spacing:.02em}
+.date{font-size:10px;text-align:center;border-bottom:1px solid #1b1209;padding:3px 0;letter-spacing:.2em}
+.head{font-family:Bungee;font-size:clamp(22px,5.4vw,36px);line-height:1.02;margin:12px 0 6px;text-transform:uppercase}
+.deck{font-size:13px;line-height:1.4}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{border:1px solid #1b1209;padding:6px;text-align:center}
+.stat b{display:block;font-family:Bungee;font-size:20px}
+.payoff{margin-top:12px;border-top:2px solid #1b1209;padding-top:8px;font-size:12px;line-height:1.5}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+#mute{position:absolute;right:10px;top:calc(max(env(safe-area-inset-top),10px) + 64px);z-index:20;background:rgba(11,6,24,.7);color:#fff;border:1px solid #fff4;border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer}
+@media (max-width:640px){.zone{top:auto;bottom:96px;height:96px;width:44vw;flex-direction:row}.zone svg{width:44px}.zone .s{display:none}#zkeep{right:3vw}#zshred{left:3vw}#doc{top:47%}#floorbar{width:70px}#floor{font-size:24px}.btn{min-width:0;flex:1}#crew{max-width:92vw;flex-wrap:wrap;justify-content:center;text-align:center;row-gap:2px}#crew span,#crew .sub{white-space:normal}}
+@media (max-width:640px){.strip{width:3px}}
+#modban{position:absolute;left:50%;top:22%;transform:translate(-50%,-20px);opacity:0;transition:.3s;pointer-events:none;z-index:30;background:rgba(11,6,24,.92);border:2px solid var(--cyan);border-radius:14px;padding:10px 18px;text-align:center;font-family:Bungee;color:var(--cyan);font-size:13px;letter-spacing:.08em;max-width:90vw}#modban b{display:block;color:var(--gold);font-size:22px;margin:4px 0}#modban span{display:block;font-family:system-ui,sans-serif;letter-spacing:0;color:#fff;font-size:13px}#modban.on{opacity:1;transform:translate(-50%,0)}
+#modpill{position:absolute;left:10px;bottom:10px;font:11px Bungee;color:var(--cyan);opacity:.75;pointer-events:none;letter-spacing:.06em}
+.logo{width:min(380px,80%);display:block;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(255,63,164,.5))}
+.btn.wl{display:inline-block;text-decoration:none;background:linear-gradient(180deg,#67c1f5,#2a6fb0);color:#fff;box-shadow:0 4px 0 #123a63;font-size:15px}
+@media (max-width:640px){.logo{width:200px;margin-top:8px}}
+@media (max-width:640px){#modpill{bottom:auto;top:calc(max(env(safe-area-inset-top),10px) + 64px);left:50%;transform:translateX(-50%);white-space:nowrap}}
+@media (pointer:coarse){.hint{display:none}}
+body.menu #modpill,body.menu #hud,body.menu #ctrl,body.menu .zone,body.menu #doc{opacity:0;pointer-events:none}
+body.embed .wl,body.embed .small,body.embed #copy,body.embed #again,body.embed .noembed{display:none!important}
+body:not(.embed) #cont{display:none}
+</style>
+</head>
+<body class="menu">
+<div id="stage">
+  <div id="bg"></div><div id="shade"></div>
+  <canvas id="fx"></canvas>
+  <div id="zkeep" class="zone"><svg viewBox="0 0 100 80"><rect x="8" y="22" width="84" height="52" rx="8" fill="#5a2f17" stroke="#2b1408" stroke-width="4"/><rect x="36" y="8" width="28" height="16" rx="4" fill="none" stroke="#2b1408" stroke-width="5"/><rect x="8" y="40" width="84" height="6" fill="#3a1d0c"/><rect x="44" y="36" width="12" height="14" rx="2" fill="#ffc94a"/></svg><div class="t">KEEP →</div><div class="s">alibis &amp; clean stuff</div></div>
+  <div id="zshred" class="zone"><div class="t">← SHRED</div><div class="s">anything that sends you to prison</div><div class="machine" id="machine"><div class="head"><div class="slot" id="slot"></div><div class="vents"></div><div class="lamp"></div></div><div class="bin" id="bin"><div id="pile"></div></div></div></div>
+  <div id="doc"></div>
+  <div id="hud">
+    <div class="panel" id="elev"><div><div class="lbl">FEDS · FLOOR</div><div id="floorbar"><div id="floorfill"></div></div></div><div id="floor">3</div></div>
+    <div class="panel" id="score"><div class="lbl">SCORE</div><div class="v" id="sv">0</div></div>
+    <div class="panel" id="evid"><div class="lbl">EVIDENCE</div><div class="v" id="ev">0</div></div>
+  </div>
+  <div id="ctrl"><button class="btn bs" id="bshred">← SHRED<span class="hint">A / ←</span></button><button class="btn bk" id="bkeep">KEEP →<span class="hint">D / →</span></button></div>
+  <div id="call"><img src="art/morty.jpg" alt="Morty"><div><div class="who">📞 MORTY · YOUR LAWYER</div><div class="say" id="say"></div></div></div>
+  <div id="jam"><div class="big">JAMMED!</div><div class="sub">MASH SPACE / TAP ANYWHERE</div><div id="jambar"><div id="jamfill"></div></div></div>
+  <div id="crew"><span>🧹 THE CLEANING CREW IS IN THE ROOM</span><span class="sub">WITNESSES — HANDS OFF THE PAPER</span></div>
+  <div id="vig"></div>
+  <div id="modban"></div><div id="modpill"></div>
+  <div id="feds"></div>
+
+  <div class="screen" id="title" style="display:flex"><div class="card">
+    <img class="logo" src="art/logo.png" alt="Going Hostile"><div class="kick">ONE OF MANY SIDE GAMES IN GOING HOSTILE · FREE PREVIEW</div>
+    <h1>The Shredder</h1>
+    <div class="tag">THE FEDS ARE IN THE ELEVATOR.</div>
+    <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that could put you in prison.</div></div>
+    <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
+    <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
+    <div id="vicrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#9db8e8"><b>Victoria's pencil.</b> You took her money, so she marked some of these papers in pencil: <i>Victoria advises: shred</i> / <i>Victoria advises: keep</i>. The pencil never fades, and she is never wrong about paper. Page thirty-nine is in this pile. She marked that one too.</div>
+    <div id="intelrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#e8c9a0"><b>What you know.</b> The hand holding that pencil dines privately with the Chairman of Senate Banking — more than once, never in business hours. She doesn't know you know.</div>
+    <button class="btn go" id="start">SHRED BEFORE THE ELEVATOR HITS 40</button>
+    <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
+    <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
+    <div style="font-size:12px;opacity:.8;margin-top:8px">Every run rolls a random twist: Audit Season, Happy Hour, Cheap Shredder and more.</div>
+    <div class="small">About 60 seconds · sound on 🔊 · free preview, no account<br>Art made with AI. SFX: Kenney (CC0). Music: synthesized in your browser. Satire. All characters and companies are fictional.<br><a class="backlink" href="../../">← Back to the free demo</a></div>
+  </div></div>
+
+  <div class="screen" id="end"><div style="display:flex;flex-direction:column;align-items:center;width:100%">
+    <div class="paper" id="paper"></div>
+    <div class="row"><button class="btn go" id="again" style="margin-top:0">SHRED AGAIN</button><button class="btn bk" id="copy">COPY RESULT</button><button class="btn go" id="cont" style="margin-top:0">FACE THE MUSIC →</button></div>
+    <div class="row" style="margin-top:8px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME</a></div>
+  </div></div>
+  <button id="mute">🔊 sound</button>
+</div>
+<script src="layout.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const EMBED=new URLSearchParams(location.search).get('embed')==='1';
+/* VICTORIA'S PENCIL (Bryan, 2026-12-13): the parent passes vic=1
+   ONLY when the run took Victoria's $50K (gresham=ally). Her marks
+   are taker-only stakes: refusers get no marks and no page
+   thirty-nine in the deck — that page doesn't matter to them. */
+const VIC=EMBED&&new URLSearchParams(location.search).get('vic')==='1';
+/* HATTIE'S INTEL, REMEMBERED (Bryan, 2026-12-14): the parent
+   passes intel=1 only when a taker also bought Hattie's gallery
+   intel (hattieIntel=victoria-chairman). One beat of recognition
+   beside her pencil — display only: the deck, her marks and the
+   verdict tally are exactly the taker's as built. */
+const INTEL=EMBED&&new URLSearchParams(location.search).get('intel')==='1';
+if(EMBED){document.body.classList.add('embed');const k=document.querySelector('#title .kick');if(k)k.textContent='SKYJET · YOUR OFFICE, 11 P.M.';}
+if(VIC){const vr=document.querySelector('#vicrule');if(vr)vr.style.display='block';}
+if(VIC&&INTEL){const ir=document.querySelector('#intelrule');if(ir)ir.style.display='block';}
+const stage=$('#stage'),docEl=$('#doc'),fx=$('#fx'),ctx=fx.getContext('2d');
+/* ---------- audio ---------- */
+let AC=null,master=null,muted=false,musicTimer=null,step=0,bpm=112;
+const sfx={};['keep','wrong','ding','slam','slide','place','clank','glitch','combo','tick'].forEach(n=>{sfx[n]=new Audio('sfx/'+n+'.mp3');sfx[n].preload='auto'});
+const EV=window.__ev=[];const ev=n=>EV.push([n,performance.now()]);
+function play(n,vol=0.7){ev(n);if(muted)return;const a=sfx[n].cloneNode();a.volume=vol;a.play().catch(()=>{})}
+function initAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0.5;master.connect(AC.destination)}
+function tone(f,t,d,type='sawtooth',v=0.12,cut=1800){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=cut;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+d+0.02)}
+function noise(t,d,v=0.08,hp=6000){const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+const prog=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];const mtof=m=>440*Math.pow(2,(m-69)/12);
+function musicTick(){if(!AC||muted)return;const t=AC.currentTime+0.02,bar=Math.floor(step/16)%4,s=step%16,ch=prog[bar];
+ tone(mtof(ch[0]-24),t,0.16,'sawtooth',0.16,500+300*(s%4===0)); // bass 8ths
+ if(s%2===0)noise(t,0.04,0.05);
+ if(s%4===0)tone(60,t,0.18,'sine',0.35,200); // kick
+ if(s%8===4)noise(t,0.12,0.09,1500); // snare
+ tone(mtof(ch[s%3]+12+(s>11?12:0)),t,0.12,'square',0.035,2600); // arp
+ step++;}
+function startMusic(){stopMusic();step=0;const loop=()=>{musicTick();musicTimer=setTimeout(loop,60000/bpm/4)};loop()}
+function stopMusic(){clearTimeout(musicTimer)}
+function shredSound(){ev('shred');if(!AC||muted)return;const t=AC.currentTime;noise(t,0.45,0.22,900);tone(55,t,0.45,'sawtooth',0.12,400);tone(110,t,0.45,'square',0.04,800)}
+function ring(){ev('ring');if(!AC||muted)return;const t=AC.currentTime;for(let i=0;i<4;i++){tone(1320,t+i*0.09,0.07,'square',0.05,4000);tone(1100,t+i*0.09+0.045,0.07,'square',0.05,4000)}}
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'🔇 muted':'🔊 sound';if(muted)stopMusic();else if(state==='play')startMusic()};
+/* ---------- content ---------- */
+const DIRT=[
+['Napkin: "Buy Amberton before Tuesday"','Insider tip in lipstick. Signed with a heart.'],
+['Swiss Account #00069','Balance: yes.'],
+['Memo: "Delete This Memo"','Distribution: everyone.'],
+['Instant Photo: You + Senator on a Yacht','Both of you are wearing the same captain hat.'],
+['Bribe Ledger (Itemized, Alphabetized)','Color-coded. You were very organized.'],
+['Fake Audit, Draft 7','"Make the numbers sexier" — you, in the margin.'],
+['Fax: "MERGER FRIDAY. TELL NO ONE."','Sent to 214 people.'],
+['Offshore Shell Co. Org Chart','Shell company owns a shell company that owns a boat.'],
+["Rival's Stolen Rolo-Decks",'Still smells like his cologne.'],
+['Rehearsal Notes for Congress','"Look sad. Say you don\'t recall."'],
+['Cayman Postcard: "Wish You Were Here (Illegally)"','From your accountant.'],
+['Receipt: 40 Cases of Champagne → "Office Supplies"','Expense code: STAPLES.'],
+['Tape: Your Answering-Machine Message Admitting Everything','You were very proud on this tape.'],
+['Instant Photo: You at the Velvet Rope Club, 4 AM','With the guy you said you\'d never met.'],
+['Second Set of Books','The fun set.'],
+['Sticky Note: "Shred This Sticky Note"','Stuck to the shredder. Ironic.'],
+['VIGOR™ Nasal Mist Invoice, Qty 400','Billed as "client hospitality." Clients: you.'],
+['Wire Transfer to "Definitely Not a Bribe LLC"','Memo line: "definitely not a bribe."'],
+['Floppy Disk Labeled "CRIMES.DOC"','5¼ inches of probable cause.'],
+['Phone Log: 31 Calls to the SEC Mailroom Guy','He has a new sports car.'],
+['Board Minutes (Real Version)','Item 4: "lie about items 1–3."'],
+['Pension Fund Raid Flowchart','Arrow labeled "THE OLD PEOPLE\'S MONEY" points to "BOAT."'],
+['Limo Receipt: Atlantic City, 3 AM','Passenger: "Mr. Smith." Tip: $900.'],
+['Love Letter to a Futures Contract','"I\'d short the world for you."'],
+['Matchbook With an Account Number','From a club you deny exists.'],
+['Thank-You Card From a Regulator','"Enjoyed the jet ski! XOXO"'],
+['Spreadsheet: "Who Knows What"','Column C: "Who needs to forget."'],
+['Diary: "Dear Diary, I Did a Fraud"','Day 1 of many.'],
+['Shredder Warranty (Expired)','Oh no. Oh no no.'],
+['Golden Parachute Blueprints','For a parachute. Made of gold. It will not open.'],
+['Rigged Bid, Sealed','Sealed with a wink.'],
+["Your Accountant's Resignation Letter",'"I\'m moving to a country without extradition. Good luck."'],
+['Insider Hotline Number','Written on a cocktail napkin. Area code: subpoena.'],
+['Instant Photo: Hot Tub "Board Meeting"','Quorum: four guys and a rubber duck.'],
+['Invoice: "Consulting" ($2M, 0 Hours)','Deliverable: silence.'],
+['Fake Passport Photo','You, in a mustache you think is a disguise.'],
+['Itinerary: One-Way to Rio','Seat 1A. Bag: duffel. Contents: yes.'],
+['Note From the Doorman','"I saw nothing. Raise received."'],
+['Ticker Tape With Circled Times','All circled 5 minutes before the news.'],
+['Penny Stock Pump Script','"Mention the word GOLDMINE at least 9 times."'],
+['Voucher: Free Weekend for a Judge','"Bring the whole robe."'],
+['Bar Tab: $41,000','Line item: "Ice sculpture of yourself."'],
+['Burner Pager','Last message: "THEY KNOW."'],
+['Crayon Drawing: "The Boss\'s Secret Account"','By the intern. Very detailed.'],
+['Junk Bond Prospectus (Unedited)','Risk section: "lol."'],
+['Napkin Sketch: Pyramid','It\'s not a pyramid scheme. It\'s a triangle opportunity.'],
+['Merger Codebook','"The eagle has landed" means "buy." Everything means "buy."'],
+['Audio Cassette: "Mixtape for the Feds"','Track 1: "I Did It (Allegedly)."'],
+['Expense Report: One Valcanti','Category: "stationery."'],
+['Envelope Marked "HUSH MONEY"','You labeled it. Why did you label it.'],
+['Confession Written in Glitter Pen','Very festive. Very admissible.'],
+["Expense Report: Steakhouse", "Client dinner. Client was me. Billed to Skyjet."],
+["Invoice: Executive Mustache Wax", "Billed to R&D under 'innovation.'"],
+["Audit Note", "All numbers check out if you don't check them."],
+["Legal Opinion", "This is probably fine if no one reads it."],
+["Memo: Poison Pill", "Activated by anyone asking too many questions."],
+["Merger Filing (Draft)", "Lists the yacht under 'Uncle Sal.' Uncle Sal does not own a yacht."],
+["Note: To Self", "Remember to shred this note."],
+["Final Memo", "Shred everything. Especially this."],
+["Stock Option Grant (Backdated)", "Vests the day before the Skyjet news. What a coincidence."],
+["Fax: From Lyle Mercer", "'Per our call, your 10% of the union's pension plans.' Signed, warmly."],
+];
+const CLEAN=[
+['Golf Scorecard (Your Alibi)','Shot a 74 the day of the "incident." Witnessed by a caddie.'],
+['Charity Gala Receipt','$500 for orphaned ponies. Tax-deductible. Legit.'],
+["Rosa's Gravy Recipe Card",'"In Aunt Rosa\'s hand: more salt, don\'t argue." Shredding this is a crime of its own.'],
+['Clean Tax Return, 1979','Boring. Beautiful. Keep it.'],
+["Morty's Retainer Agreement",'Attorney-client privilege. Your lawyer will want this.'],
+['Dentist Appointment Card (Alibi)','You were getting a crown that day. Ironic.'],
+['Signed Caddie Statement','"He was with me all day. He tipped badly."'],
+['Employee of the Month Photo','It\'s you. You made the plaque yourself. Still legal.'],
+['Lease for a Studio in Queens','Proof you once lived like a normal person.'],
+['Annual Report (Honest Version)','Printed once. For the feds.'],
+['Gym Membership Card','Used once. Timestamped. Airtight.'],
+['Youth Baseball Sponsorship Plaque','"Go Hustlers!" Wholesome. Weaponize it.'],
+['Parking Ticket, Other Side of Town','The city itself is your witness.'],
+['Pizza Receipt, Time-Stamped 9:14 PM','Extra cheese. Extra alibi.'],
+['Movie Stub: "Space Monsters 2," 7:30 Show','You cried. The usher remembers.'],
+['Thank-You Note From a Food Bank','You donated. For a tax write-off. Still counts.'],
+['Library Card','You have never used it. It looks fantastic.'],
+['Dry Cleaning Ticket','Three white suits. Back Tuesday.'],
+['Vet Bill for Your Goldfish, Dividend','Dividend is doing great.'],
+['Paid Electric Bill','Paid on time. Suspiciously law-abiding.'],
+['Wedding RSVP: "Regretfully Decline"','To your rival\'s wedding. Totally fine.'],
+['Hospital Visitor Log','You visited your uncle. On the day. Bless him.'],
+['Bowling League Scoresheet','Rolled a 212 at 8 PM. Team: The Bull Markets.'],
+['Notarized Will (Leaves Everything to Yourself)','Legal. Weird, but legal.'],
+['Certificate: Ethics Seminar Attendee','You slept through it. Attendance is attendance.'],
+['Instant Photo: You Feeding Ducks','The ducks are character witnesses.'],
+['Signed SEC Compliance Form','Signed in good faith. Mostly signed.'],
+["Morty's Business Card",'"Morty. Lawyer. Discreet. Call any time." Keep it close.'],
+['Church Bake Sale Receipt','Bought 40 brownies. Nobody can prove why.'],
+['Report Card From 1964','Straight A\'s in Citizenship. Use it.'],
+['Jury Duty Summons (Completed)','You served. Ironic, given everything.'],
+['Postcard From Sal','"The club sends its love. Eat something." Too late. Keep anyway.'],
+["Invitation: Charity Golf", "Loser buys the club a new ball washer."],
+["Thank You Note", "Thanks for the takeover. The mug was nice."],
+["Meeting Agenda", "1. Open. 2. Argue. 3. Adjourn."],
+["Calendar: CEO", "9am: Pretend to read the 10-K."],
+["Performance Review", "Exceeds expectations at not exceeding expectations."],
+["IT Ticket", "Printer exploded. Again. Send more paper."],
+["Lease: Parking Spot", "Valid until someone richer wants it."],
+["Complaint From Neighbor", "Yacht horn too loud during earnings."],
+["Union Letter: Skyjet", "We demand coffee that doesn't taste like regret."],
+["Safety Manual: Amberton", "Rule 1: Do not melt self."],
+];
+const MODS=[
+ {id:'none',name:'Business as Usual',desc:'A normal night of committing crimes against paper.'},
+ {id:'audit',name:'Audit Season',desc:'No stamps. Read every file. Points ×1.5.',stamps:0,mult:1.5},
+ {id:'happy',name:'Happy Hour',desc:'Feds took the express. 45 seconds. Combo builds twice as fast.',dur:45,comboStep:2},
+ {id:'jam',name:'Cheap Shredder',desc:'Jams way more often. Unjamming pays +300.',jam:0.15,unjam:300},
+ {id:'vacation',name:'Morty on Vacation',desc:'No calls from your lawyer. You are on your own.',calls:0},
+ {id:'smudge',name:'Spilled Martini',desc:'Fine print is smudged. Titles only. Points ×1.25.',noBody:true,mult:1.25},
+ {id:'ledgers',name:'Insider Week',desc:'TWO golden ledgers. Both worth ×5.',golds:2},
+];
+const CALLS=[
+ {say:"Rookie! The elevator's stuck between floors! You got time — <b>six floors of delay</b>, shred faster!",eff:'slow'},
+ {say:"Bad news, rookie. They took the <b>EXPRESS</b>. Shred everything with a dollar sign!",eff:'fast'},
+ {say:"Whatever you do, <b>KEEP the golf scorecard</b>. That's our whole defense!",eff:'golf'}];
+/* ---------- the painted cabinet is the machine ----------
+   All stage geometry lives in layout.js (GHLayout.computeLayout):
+   the same cover-fit transform parks the .machine element — which
+   carries the painted cabinet sprite as its background — in the
+   basement painting's left foreground, and layoutDoc parks the
+   resting document where it can never intersect the cabinet (Bryan:
+   at tall sizes the centred doc sat ~235px over the cabinet before
+   a single shred). The machine is positioned relative to its zone;
+   the document is positioned on the stage directly. */
+function layoutMachine(){const m=$('#machine'),z=$('#zshred');if(!m||!z)return;
+ const L=GHLayout.computeLayout(innerWidth,innerHeight),zr=z.getBoundingClientRect();
+ m.style.left=(L.machine.x-zr.left-z.clientLeft)+'px';m.style.top=(L.machine.y-zr.top-z.clientTop)+'px';
+ m.style.width=L.machine.w+'px';m.style.height=L.machine.h+'px';layoutDoc()}
+function layoutDoc(){const L=GHLayout.computeLayout(innerWidth,innerHeight),r=L.docRest;
+ docEl.style.width=r.w+'px';docEl.style.left=(r.x+r.w/2)+'px';docEl.style.marginLeft=(-r.w/2)+'px';docEl.style.top=(r.y+r.h/2)+'px'}
+addEventListener('resize',layoutMachine);
+addEventListener('load',layoutMachine);
+layoutMachine();
+/* ---------- state ---------- */
+let MOD=MODS[0],baseDur=60,goldCount=0;const STEAM_URL=''; /* TODO: paste https://store.steampowered.com/app/<APPID>/Going_Hostile/ once the app exists */
+let state='title',T0=0,lastNow=0,dur=60,elapsed=0,score=0,evidence=0,alibis=0,lost=0,combo=0,best=0,shredded=0,cur=null,deck=[],n=0,jamNeed=0,jamHit=0,callsDone=0,timeBonus=0,lastFloor=0,golfForced=false,goldDone=false;
+/* follow-up #17 (2026-12-09): the receipts — the decisive mistakes,
+   by title, for the hearing downstream — and the curveball state. */
+let keptDirt=[],shreddedKeepers=[],dealt=0,rosaDone=false,crewDone=false,startledUntil=0;
+/* Victoria's pencil, tallied for the verdict paper: how many
+   marked papers she offered, how many the player followed, how
+   many he ignored. Her marks are always right (shred advice only
+   on dirt, keep advice only on clean), so following them pays the
+   normal correct score and ignoring them pays the normal price —
+   the value is that her pencil never fades when the stamps do. */
+let vicOffered=0,vicFollowed=0,vicIgnored=0;
+/* Her mark for the paper on the belt RIGHT NOW — presentation
+   level, set in nextDoc: 'shred' / 'keep' / null. vicEligible
+   counts the stamp-illegible deck papers dealt this run; her
+   pencil keeps its one-in-three pace across that set. */
+let curVic=null,vicEligible=0;
+/* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+   one with being distracted by the cleaning crew"): the crew is
+   a real interruption now, not a 0.9 s startle — crewAt is the
+   run's scheduled visit (set in start), crewUntil the moment
+   they leave (real time; the feds' clock does NOT pause for
+   them — see doCrew).
+   SPACING (Clarity Pass Fix 9, 2026-12-11): the band moved
+   from 42–62% to 64–70% of the run. Rosa's call sits at the
+   midpoint (50%) and her shortened card is gone by ~62% even
+   on the fallback timer; the crew now cannot land inside it,
+   and on the short 45 s mod the loop's standing rule — the
+   crew waits while a call card is up — keeps the two beats
+   sequential, never stacked. */
+let crewUntil=0,crewAt=0,crewToken=0;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildDeck(){const d=shuffle(DIRT.map(x=>({t:x[0],b:x[1],dirt:true}))).slice(0,24),c=shuffle(CLEAN.slice(1).map(x=>({t:x[0],b:x[1],dirt:false}))).slice(0,15);c.push({t:CLEAN[0][0],b:CLEAN[0][1],dirt:false});
+ /* Taker-only: page thirty-nine — the paper Victoria named on the
+    11:40 call ("feed the shredder that one first") — takes one
+    dirt slot. Her pencil marks are NOT dealt here: whether a
+    stamp is legible is rolled per presentation in nextDoc, and
+    her mark only earns its place beside a stamp the player
+    can't read — so the marking happens there, at deal time
+    (see curVic). Refusers' decks never see either. */
+ if(VIC){d[0]={t:'Gresham Loan, Page 39',b:'Your name, in a very large font, next to a very small clause.',dirt:true,page39:true}}
+ deck=shuffle(d.concat(c))}
+function nextDoc(){if(state!=='play')return;let d,fromDeck=false;
+ if(golfForced){d={t:CLEAN[0][0],b:'Morty said KEEP IT. Morty is sweating.',dirt:false};golfForced=false}
+ else if(goldCount<(MOD.golds||1)&&elapsed>dur*((MOD.golds||1)>1?(goldCount?0.75:0.35):0.55)){d={t:goldCount?'THE OTHER LEDGER':'THE LEDGER',b:'Every dirty dollar since 1980. Heavy. Shredding it will jam the machine.',dirt:true,gold:true};goldCount++}
+ else{d=deck[n%deck.length];n++;fromDeck=true}
+ cur=d;dealt++;
+ /* LABELS FADE (follow-up #17): the first four papers are the
+    tutorial — stamped, legible. Then the stamps smudge, then
+    they stop: the back of the deck is read, not stamped. A
+    smudged stamp shows a stamp was there and nothing else. */
+ let stampMode='none';
+ if(MOD.stamps!==0){
+   if(!EMBED)stampMode=(n<10||Math.random()<0.45)?'full':'none';
+   else if(dealt<=4)stampMode='full';
+   else if(dealt<=9)stampMode=Math.random()<0.6?'full':(Math.random()<0.5?'smudged':'none');
+   else stampMode=Math.random()<0.25?'full':(Math.random()<0.35?'smudged':'none');
+ }
+ /* VICTORIA'S PENCIL, DEALT (Bryan, 2026-12-18): her mark used
+    to ride the deck — set at build time, so it sat beside fully
+    legible stamps and told the player nothing he couldn't read
+    himself. Now it lands at deal time, only where it earns its
+    place: page thirty-nine on every deal, and every third deck
+    paper whose stamp came up smudged or gone. Never beside a
+    legible 'full' stamp; never on the off-deck papers (the
+    ledger, Morty's golf card) — they were never marked. */
+ curVic=null; if(VIC){ if(d.page39)curVic='shred'; else if(fromDeck&&stampMode!=='full'){vicEligible++; if(vicEligible%3===1)curVic=d.dirt?'shred':'keep'} } if(curVic)vicOffered++;
+ const stampOn=stampMode!=='none';const id=('00'+(Math.random()*999|0)).slice(-3);
+ docEl.className=d.gold?'gold':'';docEl.style.transition='none';docEl.style.opacity=1;docEl.style.clipPath='inset(0 0 0 0)';docEl.style.transform='translateY(-50%) scale(.6) rotate(-8deg)';
+ docEl.innerHTML=`<div class="hdr"><span>GREED CAPITAL · FILE ${id}</span><span>${d.gold?'★':'1980'}</span></div><div class="title">${d.t}</div><div class="body">${MOD.noBody&&!d.gold?'<i style="opacity:.5">(smudged with martini)</i>':d.b}</div>${curVic?`<div class="vicnote">Victoria advises: ${curVic}</div>`:''}${stampOn?`<div class="stamp ${d.dirt?'dirt':'clean'}${stampMode==='smudged'?' smudged':''}">${d.dirt?(d.gold?'BURN IT':'SHRED'):'KEEP'}</div>`:''}`;
+ requestAnimationFrame(()=>{docEl.style.transition='transform .18s cubic-bezier(.2,1.4,.4,1)';docEl.style.transform='translateY(-50%) rotate('+(Math.random()*6-3)+'deg)'});
+ play('slide',0.5)}
+function pop(txt,color){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=color;stage.appendChild(p);setTimeout(()=>p.remove(),800)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function hud(){$('#sv').textContent=score.toLocaleString();$('#ev').textContent=evidence}
+const QUIPS_OK=['SHREDDED!','PAPER TRAIL? WHAT TRAIL','CONFETTI OF CRIME','PLAUSIBLE DENIABILITY','GONE.'];const QUIPS_KEEP=['ALIBI SECURED','CLEAN!','LAWYER APPROVED'];
+/* the bin pile: every shredded doc leaves strips in the machine's bin —
+   capped, and clipped by the bin window, so the pile can grow all game
+   without ever reaching the zone's title or caption */
+const PILE_CAP=34;let pileN=0;
+function addStrips(){const pile=$('#pile');if(!pile)return;const add=3+(Math.random()*3|0);
+ for(let i=0;i<add;i++){const st=document.createElement('div');st.className='strip';st.style.height=(11+Math.random()*9)+'px';
+  st.style.left=(4+Math.random()*88)+'%';st.style.bottom=(Math.random()*Math.random()*(4+Math.min(1,pileN/PILE_CAP)*24))+'px';
+  st.style.transform=`rotate(${Math.random()*100-50}deg)`;if(Math.random()<.15)st.style.background='#ff3fa4';
+  pile.appendChild(st);pileN++}
+ while(pile.children.length>PILE_CAP)pile.removeChild(pile.firstChild)}
+function clearPile(){const pile=$('#pile');if(pile)pile.innerHTML='';pileN=0}
+/* a shredded doc travels to the machine, stands upright over the slot, and
+   feeds IN: it sinks its own height while the clip rises to meet it, so the
+   visible sheet shrinks at the slot line — consumed, never faded in mid-air.
+   The verdict resolves only once the sheet is gone (resolveDoc, below).
+   Sink and clip ride ONE WAAPI timeline: as separate CSS transitions the
+   compositor-driven transform outruns the paint-driven clip on a busy
+   machine, and the sheet hangs sunk-but-unclipped below the slot. */
+function feedDoc(done){const machine=$('#machine');
+ if(!machine){docEl.style.opacity=0;return done()}
+ /* geometry from layout.js: the sheet feeds at feedScale — 92% of the
+    slot's width, never wider than the slot (the old scale parked
+    a ~300px sheet on a ~200px slot and buried the cabinet head, the
+    lamp and the SHRED label). It sinks exactly its scaled height past
+    the slot line while the clip rises to meet it, so once it reaches
+    the slot nothing renders below the slot line, and at feedScale its
+    sides never leave the slot's span. */
+ const GL=GHLayout.computeLayout(innerWidth,innerHeight,docEl.offsetWidth);
+ const W=docEl.offsetWidth,H=docEl.offsetHeight,L=docEl.offsetLeft,T=docEl.offsetTop;
+ const sx=GL.slot.x+GL.slot.w/2,sy=GL.slot.y+2,scale=GL.feedScale;
+ const tx=sx-L-W/2,tyTop=sy-T-H*scale/2;
+ const atSlot=`translate(${tx}px, calc(-50% + ${tyTop}px)) rotate(0deg) scale(${scale})`;
+ const sunk=`translate(${tx}px, calc(-50% + ${tyTop+H*scale}px)) rotate(0deg) scale(${scale})`;
+ docEl.style.clipPath='inset(0 0 0 0)';docEl.style.opacity=1;
+ machine.classList.add('eating');shredSound();
+ let finished=false;const finish=()=>{if(finished)return;finished=true;machine.classList.remove('eating');docEl.style.opacity=0;done()};
+ if(docEl.animate){
+  const anim=docEl.animate([
+   {transform:docEl.style.transform||'translateY(-50%)',clipPath:'inset(0 0 0% 0)'},
+   {transform:atSlot,clipPath:'inset(0 0 0% 0)',offset:0.4},
+   {transform:sunk,clipPath:'inset(0 0 100% 0)'}],
+   {duration:460,easing:'linear',fill:'forwards'});
+  anim.onfinish=()=>{finish();anim.cancel()};
+  setTimeout(finish,750); /* belt & braces if onfinish is starved */
+ }else{
+  requestAnimationFrame(()=>{docEl.style.transition='transform .18s ease-out';docEl.style.transform=atSlot;
+   setTimeout(()=>{docEl.style.transition='transform .26s linear, clip-path .26s linear';docEl.style.transform=sunk;docEl.style.clipPath='inset(0 0 100% 0)';setTimeout(finish,270)},190)})}}
+function decide(shred){if(state!=='play'||!cur||jamNeed)return;if(performance.now()<startledUntil)return;if(performance.now()<crewUntil)return;const d=cur;cur=null;
+ const zone=shred?$('#zshred'):$('#zkeep');zone.classList.add('hot');setTimeout(()=>zone.classList.remove('hot'),240);
+ if(shred){feedDoc(()=>resolveDoc(d,true))}
+ else{docEl.style.transition='transform .22s ease-in, opacity .22s';docEl.style.transform=`translate(60vw,-50%) rotate(35deg)`;docEl.style.opacity=0;resolveDoc(d,false)}}
+function resolveDoc(d,shred){const live=state==='play';const correct=shred===d.dirt;
+ if(correct){if(curVic)vicFollowed++;combo++;best=Math.max(best,combo);const mult=1+Math.floor(combo*(MOD.comboStep||1)/4);score+=Math.round(100*mult*(d.gold?5:1)*(MOD.mult||1));
+  if(shred){shredded++;addStrips();if(live){burst(true);pop(curVic?(d.page39?'PAGE 39 IS DUST — SHE CALLED IT':'VICTORIA CALLED IT'):(d.gold?'THE LEDGER IS DUST':QUIPS_OK[Math.random()*QUIPS_OK.length|0]),'#ff3fa4')}}else{alibis++;play('keep');if(live){burst(false);pop(curVic?'VICTORIA CALLED IT':QUIPS_KEEP[Math.random()*QUIPS_KEEP.length|0],'#3dff8a')}}
+  if(live&&combo>0&&combo%4===0){play('combo');pop('x'+mult+' COMBO — PAPER TIGER','#ffc94a')}
+  if(live&&shred&&(d.gold||Math.random()<(MOD.jam||0.05))&&elapsed<dur-6){setTimeout(startJam,250);return hud()}
+ }else{if(curVic)vicIgnored++;combo=0;play('wrong',0.8);if(live){shake();flash()}
+  if(shred){lost++;shreddedKeepers.push(d.t);addStrips();if(live){burst(true);pop(curVic?'YOU IGNORED VICTORIA':'ALIBI DESTROYED','#ff3b3b')}score=Math.max(0,score-150)}
+  else{evidence++;keptDirt.push(d.t);play('glitch');if(live)pop(curVic?'YOU IGNORED VICTORIA':(d.gold?'THEY HAVE THE LEDGER':'THAT\'S EVIDENCE'),'#ff3b3b');score=Math.max(0,score-200)}}
+ hud();setTimeout(nextDoc,200)}
+function flash(){const v=$('#vig');v.style.boxShadow='inset 0 0 120px 40px rgba(255,0,60,.7)';setTimeout(()=>v.style.boxShadow='',220)}
+function startJam(){jamNeed=7;jamHit=0;$('#jam').style.display='flex';$('#jamfill').style.width='0';play('clank',0.9);shake();sparks()}
+function hitJam(){if(!jamNeed)return;jamHit++;$('#jamfill').style.width=(jamHit/jamNeed*100)+'%';play('clank',0.4);shake();sparks();if(jamHit>=jamNeed){jamNeed=0;$('#jam').style.display='none';pop('UNJAMMED!','#ffc94a');score+=(MOD.unjam||150);hud();setTimeout(nextDoc,150)}}
+function doCall(){const c=CALLS[callsDone===0?(Math.random()<0.5?0:1):2];callsDone++;ring();$('#say').innerHTML=c.say;$('#call').style.display='flex';
+ if(c.eff==='slow')timeBonus+=dur*3/20;if(c.eff==='fast'){timeBonus-=dur/10;bpm=128}if(c.eff==='golf')golfForced=true;setTimeout(()=>$('#call').style.display='none',3200)}
+/* CURVEBALLS (follow-up #17) — timed pressure, not cutscenes:
+   the loop keeps running through both. */
+/* (a) AUNT ROSA CALLS at the run's midpoint (embedded game only —
+   her voice clip ships with the game). Warm, brief, and while
+   he's answering, the paper on the belt SLIPS A SLOT: gone,
+   undecided, behind the cabinet. Attention is the cost.
+   SHORTENED (Clarity Pass Fix 9, Bryan, 2026-12-11: "the
+   cleaning crew pause happens almost on top of Rosa's call
+   (Rosa's call needs to be shroter)"): her line is cut from
+   39 words to 27 — the double dismissal is one now — and the
+   clip re-rendered on her CAST recipe (7.9 s, was 12.6 s).
+   The crew's band moved later to match (see crewAt in
+   start): the two interruptions can no longer stack. */
+function doRosa(){ring();const call=$('#call');const img=call.querySelector('img');const who=call.querySelector('.who');
+ img.src='art/rosa.jpg';who.textContent='📞 AUNT ROSA';
+ $('#say').innerHTML="Baby? It's Rosa. You're working too late again — eat something when this is done, you hear me? Tell Sal his godson asks for him. Go on, now.";
+ call.style.display='flex';
+ let au=null;if(!muted){try{au=new Audio('rosa-call.mp3');au.volume=0.85;au.play().catch(()=>{})}catch(e){}}
+ if(master)master.gain.value=0.25;
+ if(cur){cur=null;docEl.style.transition='transform .3s ease-in, opacity .3s';docEl.style.transform='translate(-30vw,-30%) rotate(-20deg)';docEl.style.opacity=0;pop('IT SLIPPED BEHIND THE CABINET','#ffc94a');setTimeout(()=>{if(state==='play')nextDoc()},450)}
+ const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER';if(master)master.gain.value=0.5};
+ if(au)au.onended=hide;setTimeout(hide,8500)}
+/* (b) THE CLEANING CREW — a real interruption since the
+   Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+   one with being distracted by the cleaning crew entering").
+   The crew comes in mid-run (crewAt, once): door, cart, lights,
+   the startle — and then they STAY a few seconds. While they're
+   in the room there are witnesses: feeding is ignored (decide
+   and the drag both check crewUntil), the paper just sits
+   there, and the FEDS KEEP COMING — unlike a jam, which freezes
+   the clock (T0) while you mash, the crew costs live seconds
+   off the elevator. Time and nerve, not mashing. Then they
+   move on and the room is yours again. */
+function doCrew(){try{play('clank',1)}catch(e){}shake();startledUntil=performance.now()+900;
+ const v=$('#vig');v.style.boxShadow='inset 0 0 160px 60px rgba(255,255,255,.55)';setTimeout(()=>v.style.boxShadow='',320);
+ if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(4deg)';setTimeout(()=>{if(cur){docEl.style.transition='transform .12s';docEl.style.transform='translateY(-50%) rotate(-2deg)'}},150)}
+ pop('🚪 THE CLEANING CREW — CART IN THE DOOR!','#ffffff');
+ crewUntil=performance.now()+4500;const tok=++crewToken;
+ $('#crew').style.display='flex';
+ setTimeout(()=>{if(tok!==crewToken||state!=='play')return;$('#crew').style.display='none';pop("🧹 CREW'S GONE — BACK TO WORK",'#ffc94a')},4500)}
+/* particles */
+let parts=[];function resize(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
+/* shred strips are born inside the slot's span, fall at |vx| ≤ 0.6,
+   and are CLIPPED to the bin window (particleClip in layout.js) and
+   killed at its bottom — the old burst drew on the full-screen #fx
+   canvas unclipped, so strips sprayed onto the floor, left of the
+   cabinet and over the art. Jam sparks clip to the machine rect the
+   same way. KEEP particles (no clip) are unchanged. */
+function burst(shred){const r=(shred?$('#bin'):$('#zkeep')).getBoundingClientRect();const x=r.left+r.width/2,y=shred?r.top+4:r.top+r.height*0.6;
+ if(shred){const GL=GHLayout.computeLayout(innerWidth,innerHeight),sr=GL.slot,clip=GL.particleClip;
+  for(let i=0;i<24;i++)parts.push({x:sr.x+4+Math.random()*Math.max(1,sr.w-8),y:clip.y,vx:(Math.random()-.5)*1.2,vy:Math.random()*1.5+0.5,w:3,h:14+Math.random()*16,rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:60+Math.random()*40,c:Math.random()<.15?'#ff3fa4':'#f4ead2',clip,killY:clip.y+clip.h});return}
+ for(let i=0;i<18;i++)parts.push({x:x+(Math.random()-.5)*60,y,vx:(Math.random()-.5)*5,vy:Math.random()*-6-2,w:6,h:6,rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:60+Math.random()*40,c:Math.random()<.5?'#3dff8a':'#ffc94a'})}
+function sparks(){const r=$('#machine').getBoundingClientRect();const clip={x:r.left,y:r.top,w:r.width,h:r.height};for(let i=0;i<24;i++)parts.push({x:r.left+r.width/2,y:r.top+r.height*0.4,vx:(Math.random()-.5)*10,vy:(Math.random()-.8)*10,w:3,h:3,rot:0,vr:0,life:25,c:'#ffd166',clip})}
+function drawFx(){ctx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0&&!(p.killY&&p.y>p.killY));for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.rot+=p.vr;ctx.save();if(p.clip){ctx.beginPath();ctx.rect(p.clip.x,p.clip.y,p.clip.w,p.clip.h);ctx.clip()}ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,p.life/30);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}}
+/* loop */
+function loop(now){requestAnimationFrame(loop);drawFx();if(state!=='play')return;
+ if(jamNeed)T0+=now-lastNow;lastNow=now;elapsed=(now-T0)/1000-timeBonus; const f=Math.max(0,Math.min(40,Math.floor(elapsed/dur*40)));
+ /* the feds ride DOWN to the basement office: 3 → 2 → 1 → L, and B is arrival — time up */
+ const FL=['3','2','1','L'];$('#floor').textContent=f>=40?'B':FL[Math.floor(f/10)];$('#floorfill').style.width=(f/40*100)+'%';
+ if(f!==lastFloor){lastFloor=f;if(f>=34){play('tick',0.5);$('#vig').style.boxShadow=`inset 0 0 ${60+f*3}px ${10+(f-34)*6}px rgba(255,0,60,.45)`;bpm=Math.max(bpm,132)}}
+ if(MOD.calls!==0){if(callsDone===0&&elapsed>dur*0.3)doCall();if(callsDone===1&&elapsed>dur*0.68)doCall();}
+ if(EMBED&&!rosaDone&&elapsed>dur*0.5){rosaDone=true;doRosa()}
+ if(!crewDone&&elapsed>crewAt&&$('#call').style.display!=='flex'){crewDone=true;doCrew()}
+ if(elapsed>=dur)endGame()}
+requestAnimationFrame(loop);
+/* input */
+let drag=null;
+docEl.addEventListener('pointerdown',e=>{if(state!=='play'||!cur||jamNeed)return;if(performance.now()<crewUntil)return;drag={x:e.clientX,y:e.clientY};docEl.setPointerCapture(e.pointerId);docEl.style.transition='none';play('place',0.3)});
+docEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;docEl.style.transform=`translate(${dx}px,calc(-50% + ${dy*0.3}px)) rotate(${dx/14}deg)`;$('#zshred').classList.toggle('hot',dx<-60);$('#zkeep').classList.toggle('hot',dx>60)});
+docEl.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;$('#zshred').classList.remove('hot');$('#zkeep').classList.remove('hot');if(Math.abs(dx)>70)decide(dx<0);else{docEl.style.transition='transform .2s';docEl.style.transform='translateY(-50%)'}});
+$('#bkeep').onclick=()=>decide(false);$('#bshred').onclick=()=>decide(true);
+$('#jam').addEventListener('pointerdown',hitJam);
+addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;if(jamNeed&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();return hitJam()}
+ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')decide(true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')decide(false);
+ if((e.code==='Space'||e.key==='Enter')&&state!=='play'){e.preventDefault();start()}});
+/* flow */
+let forcedMod=null;function showMod(){const b=$('#modban');b.innerHTML=`TONIGHT'S TWIST: <b>${MOD.name}</b><span>${MOD.desc}</span>`;b.className='on';clearTimeout(showMod.t);showMod.t=setTimeout(()=>b.className='',2600);$('#modpill').textContent=MOD.name}
+function start(){initAudio();if(AC.state==='suspended')AC.resume();document.body.classList.remove('menu');state='play';$('#title').style.display='none';$('#end').style.display='none';$('#feds').className='';
+ const pool=EMBED?MODS.filter(m=>m.stamps!==0):MODS;MOD=forcedMod||pool[Math.random()*pool.length|0];forcedMod=null;dur=MOD.dur||baseDur;goldCount=0;showMod();
+ score=evidence=alibis=lost=combo=best=shredded=n=callsDone=0;timeBonus=0;bpm=112;lastFloor=0;golfForced=false;goldDone=false;jamNeed=0;keptDirt=[];shreddedKeepers=[];dealt=0;vicOffered=0;vicFollowed=0;vicIgnored=0;curVic=null;vicEligible=0;rosaDone=false;crewDone=false;startledUntil=0;crewUntil=0;crewToken++;crewAt=dur*(0.64+Math.random()*0.06);$('#jam').style.display='none';$('#crew').style.display='none';$('#vig').style.boxShadow='';
+ buildDeck();clearPile();hud();layoutMachine();T0=performance.now();if(!muted)startMusic();nextDoc()}
+function endGame(){state='end';cur=null;jamNeed=0;crewUntil=0;crewToken++;$('#jam').style.display='none';$('#crew').style.display='none';$('#call').style.display='none';stopMusic();play('ding',0.9);docEl.style.opacity=0;
+ setTimeout(()=>{play('slam',1);shake();$('#feds').className='on'},700);
+ setTimeout(()=>{showPaper()},2600)}
+function grade(){if(evidence===0&&lost===0)return{h:'FEDS FIND NOTHING BUT A GOLF SCORECARD',d:'Investigators left "visibly annoyed." The raider offered them a mint.',tier:'CLEAN AS A WHISTLE',heat:-30,morty:'+3',cash:'Deposit: Morty recovers the legal reserve — +$15,000'};
+ if(evidence<=3)return{h:'RAIDER WALKS WITH A SLAP ON THE WRIST',d:`Agents recovered ${evidence} document${evidence>1?'s':''} and a strong smell of burning paper. A stern look, and a speech about it.`,tier:'SLAP ON THE WRIST',heat:-10,morty:'+1',cash:'Slap on the wrist, no fine — already paid by the lawyers\' retainer'};
+ return{h:'SUBPOENAED ON THE SPOT: "IT WAS THE SHREDDER\'S FAULT"',d:`SEC enforcement hauls out ${evidence} pieces of evidence. Your testimony is scheduled for 9 A.M. — wear the good suit.`,tier:'PERP WALK',heat:+25,morty:'−2',cash:'Cash-out: emergency compliance fine — the Commission takes $120,000'}}
+const tierLabel=t=>t==='PERP WALK'?'SUBPOENAED':t;
+function showPaper(){document.body.classList.add('menu');const g=grade();const acc=Math.round(100*(shredded+alibis)/Math.max(1,shredded+alibis+evidence+lost));
+ $('#paper').innerHTML=`<div class="mast">The Daily Ticker</div><div class="date">NEW YORK · FRIDAY, MAY 23, 1980 · LATE EDITION · 25¢</div><div class="head">${g.h}</div><div class="deck">${g.d}${lost?` ${lost} alibi${lost>1?'s were':' was'} "accidentally" shredded.`:''}</div>
+ <div class="stats"><div class="stat"><b>${score.toLocaleString()}</b>score</div><div class="stat"><b>${shredded}</b>shredded</div><div class="stat"><b>${evidence}</b>evidence</div><div class="stat"><b>${alibis}</b>alibis kept</div><div class="stat"><b>x${1+Math.floor(best/4)}</b>best combo</div><div class="stat"><b>${acc}%</b>accuracy</div></div>
+ ${VIC?`<div class="payoff">✏️ <b>VICTORIA'S PENCIL:</b> she marked ${vicOffered} paper${vicOffered===1?'':'s'} · you followed her on ${vicFollowed} · ignored ${vicIgnored}. Every mark was right.${vicIgnored?' Every paper you ignored went straight into the SEC\'s box.':''}</div>`:''}
+ <div class="payoff"><b>VERDICT: ${tierLabel(g.tier)}</b> <span style="opacity:.7">· twist: ${MOD.name}</span><br>Back in the main game → Heat ${g.heat>0?'+':''}${g.heat} · ${g.cash}</div>`;
+ try{localStorage.setItem('goingHostile.shredder',JSON.stringify({score,evidence,alibis,lost,tier:g.tier,heat:g.heat,at:Date.now()}))}catch(e){}
+ window.__result={score,evidence,alibis,lost,tier:g.tier,mod:MOD.id,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice(),vicOffered,vicFollowed,vicIgnored};
+ if(EMBED){try{parent.postMessage({type:'gh-shredder',done:false,win:g.tier!=='PERP WALK',tier:g.tier,evidence,score,keptDirt:keptDirt.slice(),shreddedKeepers:shreddedKeepers.slice(),vicOffered,vicFollowed,vicIgnored},'*')}catch(e){}}
+ $('#end').style.display='flex'}
+$('#start').onclick=start;
+$('#cont').onclick=()=>{const r=window.__result||{};try{parent.postMessage({type:'gh-shredder',done:true,win:r.tier!=='PERP WALK',tier:r.tier,evidence:r.evidence,score:r.score,keptDirt:r.keptDirt||[],shreddedKeepers:r.shreddedKeepers||[],vicOffered:r.vicOffered||0,vicFollowed:r.vicFollowed||0,vicIgnored:r.vicIgnored||0},'*')}catch(e){}};$('#again').onclick=start;
+$('#copy').onclick=()=>{const r=window.__result||{};const t=`The Shredder · a Going Hostile side game\n${tierLabel(r.tier)} · ${r.score} pts · ${r.evidence} evidence left for the feds\nhttps://appealinglabs.itch.io/going-hostile`;navigator.clipboard&&navigator.clipboard.writeText(t);$('#copy').textContent='COPIED'};
+window.__shredder={decide,hitJam,get state(){return state},get cur(){return cur},get jam(){return jamNeed},get crew(){return performance.now()<crewUntil},get crewDone(){return crewDone},setDur:v=>{baseDur=v;dur=v},setMod:id=>{forcedMod=MODS.find(m=>m.id===id)||null},get mod(){return MOD.id},get keptDirt(){return keptDirt},get shreddedKeepers(){return shreddedKeepers},get dealt(){return dealt},get vic(){return VIC?{offered:vicOffered,followed:vicFollowed,ignored:vicIgnored}:null}};
+/* wishlist */
+const SRC=location.hostname.includes('itch')?'itch':location.hostname.includes('github.io')?'preview':'other';
+if(SRC==='itch')document.querySelectorAll('.backlink').forEach(a=>a.style.display='none');
+document.querySelectorAll('.wl').forEach(a=>{if(STEAM_URL){a.href=STEAM_URL+'?utm_source='+SRC+'&utm_medium=shredder&utm_campaign=validation';a.target='_blank';a.rel='noopener'}else{const o=a.textContent;a.onclick=e=>{e.preventDefault();a.textContent='STEAM PAGE COMING SOON';setTimeout(()=>a.textContent=o,2200)}}});
+})();
+</script>
+</body>
+</html>
