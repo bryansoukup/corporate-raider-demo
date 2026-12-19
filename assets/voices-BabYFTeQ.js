@@ -1,0 +1,1 @@
+import{d as e}from"./play-C4JuVMtk.js";export{e as primeVoices};
