@@ -148,7 +148,8 @@ h1{font-family:"Playfair Display";font-style:italic;font-size:clamp(44px,10vw,84
 .logo{width:min(380px,80%);display:block;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(255,63,164,.5))}
 .btn.wl{display:inline-block;text-decoration:none;background:linear-gradient(180deg,#67c1f5,#2a6fb0);color:#fff;box-shadow:0 4px 0 #123a63;font-size:15px}
 @media (max-width:640px){.logo{width:200px;margin-top:8px}}
-@media (max-width:640px){#modpill{bottom:auto;top:62px;left:50%;transform:translateX(-50%)}}
+@media (max-width:640px){#modpill{bottom:auto;top:calc(max(env(safe-area-inset-top),10px) + 64px);left:50%;transform:translateX(-50%);white-space:nowrap}}
+@media (pointer:coarse){.hint{display:none}}
 body.menu #modpill,body.menu #hud,body.menu #ctrl,body.menu .zone,body.menu #doc{opacity:0;pointer-events:none}
 body.embed .wl,body.embed .small,body.embed #copy,body.embed #again,body.embed .noembed{display:none!important}
 body:not(.embed) #cont{display:none}
@@ -183,7 +184,7 @@ body:not(.embed) #cont{display:none}
     <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
     <div id="vicrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#9db8e8"><b>Victoria's pencil.</b> You took her money, so she marked some of these papers in pencil: <i>Victoria advises: shred</i> / <i>Victoria advises: keep</i>. The pencil never fades, and she is never wrong about paper. Page thirty-nine is in this pile. She marked that one too.</div>
     <div id="intelrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#e8c9a0"><b>What you know.</b> The hand holding that pencil dines privately with the Chairman of Senate Banking — more than once, never in business hours. She doesn't know you know.</div>
-    <button class="btn go" id="start">SHRED LIKE YOUR FREEDOM DEPENDS ON IT</button>
+    <button class="btn go" id="start">SHRED BEFORE THE ELEVATOR HITS 40</button>
     <div class="noembed" style="font-size:13px;opacity:.9;margin-top:10px">The full game: trade the 80s market, raid rivals, take the calls, work the nightlife and dodge the SEC.</div>
     <div class="row" style="margin-top:10px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME ON STEAM</a></div>
     <div style="font-size:12px;opacity:.8;margin-top:8px">Every run rolls a random twist: Audit Season, Happy Hour, Cheap Shredder and more.</div>
@@ -536,10 +537,11 @@ function doRosa(){ring();const call=$('#call');const img=call.querySelector('img
  img.src='art/rosa.jpg';who.textContent='📞 AUNT ROSA';
  $('#say').innerHTML="Baby? It's Rosa. You're working too late again — eat something when this is done, you hear me? Tell Sal his godson asks for him. Go on, now.";
  call.style.display='flex';
- let au=null;try{au=new Audio('rosa-call.mp3');au.play().catch(()=>{})}catch(e){}
+ let au=null;if(!muted){try{au=new Audio('rosa-call.mp3');au.volume=0.85;au.play().catch(()=>{})}catch(e){}}
+ if(master)master.gain.value=0.25;
  if(cur){cur=null;docEl.style.transition='transform .3s ease-in, opacity .3s';docEl.style.transform='translate(-30vw,-30%) rotate(-20deg)';docEl.style.opacity=0;pop('IT SLIPPED BEHIND THE CABINET','#ffc94a');setTimeout(()=>{if(state==='play')nextDoc()},450)}
- const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER'};
- if(au)au.onended=hide;setTimeout(hide,7000)}
+ const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER';if(master)master.gain.value=0.5};
+ if(au)au.onended=hide;setTimeout(hide,8500)}
 /* (b) THE CLEANING CREW — a real interruption since the
    Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew entering").
