@@ -1,0 +1,1 @@
+import{d as e}from"./play-Cg8VyTS2.js";export{e as primeVoices};
