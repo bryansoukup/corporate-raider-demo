@@ -179,8 +179,8 @@ body:not(.embed) #cont{display:none}
     <img class="logo" src="art/logo.png" alt="Going Hostile"><div class="kick">ONE OF MANY SIDE GAMES IN GOING HOSTILE · FREE PREVIEW</div>
     <h1>The Shredder</h1>
     <div class="tag">THE FEDS ARE IN THE ELEVATOR.</div>
-    <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that could put you in prison.</div></div>
-    <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator reaches B.</div>
+    <div class="rules"><div class="rule rk"><b>KEEP →</b>Alibis and clean paperwork. The feds should find these.</div><div class="rule rs"><b>← SHRED</b>Anything that puts you in front of an SEC enforcement panel.</div></div>
+    <div style="font-size:13px;opacity:.85">Swipe, drag, tap the buttons or use the arrow keys. You have until the elevator hits 40.</div>
     <div style="font-size:13px;opacity:.85;margin-top:6px"><b>The stamps fade.</b> The first papers are stamped KEEP or SHRED. Later the stamps smudge, then stop. After that you READ the paper — a name, a number, a signature — and judge it yourself. And the night interrupts: the phone rings, doors open. The belt does not wait.</div>
     <div id="vicrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#9db8e8"><b>Victoria's pencil.</b> You took her money, so she marked some of these papers in pencil: <i>Victoria advises: shred</i> / <i>Victoria advises: keep</i>. The pencil never fades, and she is never wrong about paper. Page thirty-nine is in this pile. She marked that one too.</div>
     <div id="intelrule" style="display:none;font-size:13px;opacity:.95;margin-top:6px;color:#e8c9a0"><b>What you know.</b> The hand holding that pencil dines privately with the Chairman of Senate Banking — more than once, never in business hours. She doesn't know you know.</div>
@@ -196,7 +196,7 @@ body:not(.embed) #cont{display:none}
     <div class="row"><button class="btn go" id="again" style="margin-top:0">SHRED AGAIN</button><button class="btn bk" id="copy">COPY RESULT</button><button class="btn go" id="cont" style="margin-top:0">FACE THE MUSIC →</button></div>
     <div class="row" style="margin-top:8px"><a class="btn wl" href="#">★ WISHLIST THE FULL GAME</a></div>
   </div></div>
-  <button id="mute">🔊 sound</button>
+  <button id="mute">SOUND</button>
 </div>
 <script src="layout.js"></script>
 <script>
@@ -238,7 +238,7 @@ function startMusic(){stopMusic();step=0;const loop=()=>{musicTick();musicTimer=
 function stopMusic(){clearTimeout(musicTimer)}
 function shredSound(){ev('shred');if(!AC||muted)return;const t=AC.currentTime;noise(t,0.45,0.22,900);tone(55,t,0.45,'sawtooth',0.12,400);tone(110,t,0.45,'square',0.04,800)}
 function ring(){ev('ring');if(!AC||muted)return;const t=AC.currentTime;for(let i=0;i<4;i++){tone(1320,t+i*0.09,0.07,'square',0.05,4000);tone(1100,t+i*0.09+0.045,0.07,'square',0.05,4000)}}
-$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'🔇 muted':'🔊 sound';if(muted)stopMusic();else if(state==='play')startMusic()};
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'MUTED':'SOUND';if(muted)stopMusic();else if(state==='play')startMusic()};
 /* ---------- content ---------- */
 const DIRT=[
 ['Napkin: "Buy Amberton before Tuesday"','Insider tip in lipstick. Signed with a heart.'],
