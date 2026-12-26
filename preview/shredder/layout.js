@@ -1,5 +1,5 @@
 /* THE SHREDDER — pure stage geometry (2026-11-29, Jeeves's render-bug
-   plan, Bryan: "the shredder graphic malfunctions. Paper goes over
+   plan: "the shredder graphic malfunctions. Paper goes over
    it."). Every box the page stages by — the machine cabinet, its slot
    and bin, the document's resting place and the feed scale — is
    computed here, in page coordinates, from the same cover-fit
@@ -8,7 +8,7 @@
    the same module and pins the geometry at real viewport sizes, so
    the staging can never drift back over the cabinet.
 
-   Paintings (2026-12-15 — Bryan: "we're in a basement office. why
+   Paintings (2026-12-15 — "we're in a basement office. why
    can i see the skyline in a different art style"): bg-wide/bg-tall
    are now his picked basement records-room painting (wide is the
    full 3:2 frame at 1280x853; tall is a 720x1280 portrait crop).

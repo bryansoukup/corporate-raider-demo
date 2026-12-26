@@ -40,11 +40,11 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"IBM
 .zone.hot{border-color:currentColor;background:rgba(255,255,255,.07);transform:scale(1.05)}
 #zkeep.hot{color:var(--green)}#zshred.hot{color:var(--pink)}
 .zone svg{width:70%;max-width:110px;filter:drop-shadow(0 0 10px rgba(0,0,0,.6))}
-/* the machine: a painted cabinet, never a CSS appliance (Bryan/
-   Jeeves, 2026-11-29 — the old CSS appliance read as a toaster).
+/* the machine: a painted cabinet, never a CSS appliance
+   (Jeeves, 2026-11-29 — the old CSS appliance read as a toaster).
    Until 2026-12-15 the cabinet was painted INTO the backdrop; that
-   backdrop was a penthouse skyline in a clashing style and Bryan
-   killed it ("we're in a basement office. why can i see the
+   backdrop was a penthouse skyline in a clashing style and it was
+   killed ("we're in a basement office. why can i see the
    skyline"). The room is now his picked basement records-room
    painting, which has no shredder in it, so the cabinet is a
    painted sprite in the room's own style (art/cabinet.webp) carried
@@ -160,7 +160,7 @@ body:not(.embed) #cont{display:none}
   <div id="bg"></div><div id="shade"></div>
   <canvas id="fx"></canvas>
   <div id="zkeep" class="zone"><svg viewBox="0 0 100 80"><rect x="8" y="22" width="84" height="52" rx="8" fill="#5a2f17" stroke="#2b1408" stroke-width="4"/><rect x="36" y="8" width="28" height="16" rx="4" fill="none" stroke="#2b1408" stroke-width="5"/><rect x="8" y="40" width="84" height="6" fill="#3a1d0c"/><rect x="44" y="36" width="12" height="14" rx="2" fill="#ffc94a"/></svg><div class="t">KEEP →</div><div class="s">alibis &amp; clean stuff</div></div>
-  <div id="zshred" class="zone"><div class="t">← SHRED</div><div class="s">anything that sends you to prison</div><div class="machine" id="machine"><div class="head"><div class="slot" id="slot"></div><div class="vents"></div><div class="lamp"></div></div><div class="bin" id="bin"><div id="pile"></div></div></div></div>
+  <div id="zshred" class="zone"><div class="t">← SHRED</div><div class="s">anything that puts you in front of the SEC</div><div class="machine" id="machine"><div class="head"><div class="slot" id="slot"></div><div class="vents"></div><div class="lamp"></div></div><div class="bin" id="bin"><div id="pile"></div></div></div></div>
   <div id="doc"></div>
   <div id="hud">
     <div class="panel" id="elev"><div><div class="lbl">FEDS · FLOOR</div><div id="floorbar"><div id="floorfill"></div></div></div><div id="floor">3</div></div>
@@ -203,12 +203,12 @@ body:not(.embed) #cont{display:none}
 (()=>{
 const $=s=>document.querySelector(s);
 const EMBED=new URLSearchParams(location.search).get('embed')==='1';
-/* VICTORIA'S PENCIL (Bryan, 2026-12-13): the parent passes vic=1
+/* VICTORIA'S PENCIL (2026-12-13): the parent passes vic=1
    ONLY when the run took Victoria's $50K (gresham=ally). Her marks
    are taker-only stakes: refusers get no marks and no page
    thirty-nine in the deck — that page doesn't matter to them. */
 const VIC=EMBED&&new URLSearchParams(location.search).get('vic')==='1';
-/* HATTIE'S INTEL, REMEMBERED (Bryan, 2026-12-14): the parent
+/* HATTIE'S INTEL, REMEMBERED (2026-12-14): the parent
    passes intel=1 only when a taker also bought Hattie's gallery
    intel (hattieIntel=victoria-chairman). One beat of recognition
    beside her pencil — display only: the deck, her marks and the
@@ -365,7 +365,7 @@ const CALLS=[
    the same cover-fit transform parks the .machine element — which
    carries the painted cabinet sprite as its background — in the
    basement painting's left foreground, and layoutDoc parks the
-   resting document where it can never intersect the cabinet (Bryan:
+   resting document where it can never intersect the cabinet (
    at tall sizes the centred doc sat ~235px over the cabinet before
    a single shred). The machine is positioned relative to its zone;
    the document is positioned on the stage directly. */
@@ -396,7 +396,7 @@ let vicOffered=0,vicFollowed=0,vicIgnored=0;
    counts the stamp-illegible deck papers dealt this run; her
    pencil keeps its one-in-three pace across that set. */
 let curVic=null,vicEligible=0;
-/* Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+/* Playtest Pass (2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew"): the crew is
    a real interruption now, not a 0.9 s startle — crewAt is the
    run's scheduled visit (set in start), crewUntil the moment
@@ -437,7 +437,7 @@ function nextDoc(){if(state!=='play')return;let d,fromDeck=false;
    else if(dealt<=9)stampMode=Math.random()<0.6?'full':(Math.random()<0.5?'smudged':'none');
    else stampMode=Math.random()<0.25?'full':(Math.random()<0.35?'smudged':'none');
  }
- /* VICTORIA'S PENCIL, DEALT (Bryan, 2026-12-18): her mark used
+ /* VICTORIA'S PENCIL, DEALT (2026-12-18): her mark used
     to ride the deck — set at build time, so it sat beside fully
     legible stamps and told the player nothing he couldn't read
     himself. Now it lands at deal time, only where it earns its
@@ -526,7 +526,7 @@ function doCall(){const c=CALLS[callsDone===0?(Math.random()<0.5?0:1):2];callsDo
    her voice clip ships with the game). Warm, brief, and while
    he's answering, the paper on the belt SLIPS A SLOT: gone,
    undecided, behind the cabinet. Attention is the cost.
-   SHORTENED (Clarity Pass Fix 9, Bryan, 2026-12-11: "the
+   SHORTENED (Clarity Pass Fix 9, 2026-12-11: "the
    cleaning crew pause happens almost on top of Rosa's call
    (Rosa's call needs to be shroter)"): her line is cut from
    39 words to 27 — the double dismissal is one now — and the
@@ -543,7 +543,7 @@ function doRosa(){ring();const call=$('#call');const img=call.querySelector('img
  const hide=()=>{call.style.display='none';img.src='art/morty.jpg';who.textContent='📞 MORTY · YOUR LAWYER';if(master)master.gain.value=0.5};
  if(au)au.onended=hide;setTimeout(hide,8500)}
 /* (b) THE CLEANING CREW — a real interruption since the
-   Playtest Pass (Bryan, 2026-12-11: "too many jams... replace
+   Playtest Pass (2026-12-11: "too many jams... replace
    one with being distracted by the cleaning crew entering").
    The crew comes in mid-run (crewAt, once): door, cart, lights,
    the startle — and then they STAY a few seconds. While they're
