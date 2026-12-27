@@ -1,1 +1,0 @@
-import{d as e}from"./play-CFCC_12v.js";export{e as primeVoices};
